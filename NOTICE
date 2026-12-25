@@ -1,0 +1,14 @@
+HackNyang PVC Vault (Password Vault Center)
+Copyright 2026 HackNyang
+
+Licensed under the Apache License, Version 2.0 (see LICENSE).
+
+The HackNyang name, the product and character names and the HackNyang cat artwork
+are not licensed under the Apache License. See BRAND.md.
+
+Third-party file in this repository: gradle/wrapper/gradle-wrapper.jar, gradlew and
+gradlew.bat (Gradle, Apache License 2.0).
+
+The Android app contains further components: Kotpass, Bouncy Castle, Okio, ZXing,
+AndroidX with Jetpack Compose and CameraX, Kotlin and the libraries they use. They keep
+their own licenses. See app/src/main/assets/THIRD-PARTY.txt, which is also in the app.

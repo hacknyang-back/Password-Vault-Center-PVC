@@ -143,6 +143,7 @@
 | 3 | 서버 없이 되는 기능 15개 (OTP, 자동 채우기, 패스키, 유출 확인 등) | 완료 (일부 실기기 확인 전) |
 | 4 | 상용 수준 화면 디자인 다듬기 | 다음 |
 | 5 | 실기기 남은 검증, 트래픽 감시, 부품 취약점 검사, SBOM | 예정 |
+| - | 라이선스를 Apache-2.0으로 정하고 앱에 든 부품의 라이선스 확인 (2026-12-25, [ADR-026](docs/architecture/DECISIONS.md)) | 완료. 앱 안에서 보여 주는 화면은 다음 |
 | 6 | 개인정보 처리방침, 서명, Google Play 출시 | 예정 |
 
 ## 빠른 시작
@@ -174,4 +175,6 @@ adb install -r app\build\outputs\apk\debug\app-debug.apk
 | [KDBX_MAPPING.md](docs/architecture/KDBX_MAPPING.md) | 금고 항목과 KeePass 백업의 대응 |
 | [TEST_MATRIX.md](docs/testing/TEST_MATRIX.md) | 검증 항목과 결과 |
 
-라이선스는 아직 정하지 않았어요(Apache 2.0 검토 중). 정하기 전까지는 코드를 읽고 검토하는 것만 허용돼요. HackNyang, 금고냥 이름과 캐릭터는 HackNyang의 것이에요.
+## 라이선스
+
+[Apache License 2.0](LICENSE)이에요. 누구나 무료로 쓰고, 고치고, 나눠 줄 수 있어요. 나눠 줄 때는 `LICENSE`와 [NOTICE](NOTICE)를 함께 넣고, 고친 파일에는 고쳤다고 적어 주세요. 앱에 들어 있는 다른 사람의 부품은 자기 라이선스를 그대로 따라요([THIRD-PARTY.txt](app/src/main/assets/THIRD-PARTY.txt)). HackNyang과 금고냥 이름, 고양이 그림은 이 라이선스에 들어 있지 않아요([이름과 그림](BRAND.md)).
