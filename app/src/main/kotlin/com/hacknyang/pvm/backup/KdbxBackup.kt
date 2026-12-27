@@ -26,6 +26,7 @@ import app.keemobile.kotpass.xml.XmlContentParser
 import com.hacknyang.pvm.domain.ItemField
 import com.hacknyang.pvm.domain.ItemKind
 import com.hacknyang.pvm.domain.PasswordHistoryEntry
+import com.hacknyang.pvm.domain.VaultData
 import com.hacknyang.pvm.domain.VaultItem
 import okio.ByteString.Companion.toByteString
 import org.bouncycastle.crypto.generators.Argon2BytesGenerator
@@ -194,7 +195,16 @@ object KdbxBackup {
      */
     private object GuardedXmlParser : XmlContentParser {
         private fun guard(xml: ByteArray): ByteArray {
-            val text = String(xml, Charsets.ISO_8859_1)
+            // KDBX is UTF-8. Another encoding (UTF-16, say) could hide a declaration from the search below.
+            val text = try {
+                Charsets.UTF_8.newDecoder().decode(java.nio.ByteBuffer.wrap(xml)).toString()
+            } catch (e: java.nio.charset.CharacterCodingException) {
+                throw BackupFormatException(BackupFormatException.Reason.UNSAFE_XML)
+            }
+            val declared = Regex("^\\uFEFF?\\s*<\\?xml[^>]*encoding\\s*=\\s*[\"']([^\"']*)[\"']").find(text.take(200))?.groupValues?.get(1)
+            if ('\u0000' in text || (declared != null && !declared.equals("utf-8", ignoreCase = true))) {
+                throw BackupFormatException(BackupFormatException.Reason.UNSAFE_XML)
+            }
             if (text.contains("<!DOCTYPE", ignoreCase = true) || text.contains("<!ENTITY", ignoreCase = true)) {
                 throw BackupFormatException(BackupFormatException.Reason.UNSAFE_XML)
             }
@@ -229,6 +239,41 @@ object KdbxBackup {
 
     private fun protectedValue(s: String) = EntryValue.Encrypted(EncryptedValue.fromString(s))
 
+    /**
+     * True when plain XML text would not come back as it was written: spaces and line breaks at the
+     * ends are cut, "\r\n" becomes "\n" and control characters are dropped. A note that merely ends
+     * with a line break is enough. Protected values travel as Base64 and keep every byte.
+     */
+    internal fun changesAsPlainText(s: String): Boolean {
+        if (s.isEmpty()) return false
+        fun edge(c: Char) = c.isWhitespace() || c <= ' '
+        if (edge(s.first()) || edge(s.last())) return true
+        return s.any { c -> (c < ' ' && c != '\t' && c != '\n') || c in '\u007f'..'\u009f' || c == '\u2028' || c == '\uFFFE' || c == '\uFFFF' }
+    }
+
+    private fun plainValue(s: String) = if (changesAsPlainText(s)) protectedValue(s) else EntryValue.Plain(s)
+
+    /**
+     * True when [restored] holds everything [original] does. Times in a KDBX file have whole seconds.
+     * A field that had to travel protected comes back hidden; its contents are the same.
+     */
+    fun sameContents(original: List<VaultItem>, restored: List<VaultItem>): Boolean {
+        if (original.size != restored.size) return false
+        val byId = restored.associateBy { it.id }
+        fun fields(item: VaultItem, from: VaultItem) = item.fields.associate { f ->
+            val carried = from.fields.firstOrNull { it.name == f.name }?.let { !it.secret && changesAsPlainText(it.value) } == true
+            f.name to (f.value to (f.secret || carried))
+        }
+        return original.all { x ->
+            val y = byId[x.id] ?: return false
+            x.kind == y.kind && x.title == y.title && x.username == y.username && x.password == y.password && x.url == y.url &&
+                x.notes == y.notes && x.favorite == y.favorite && x.totp == y.totp && x.trashedAt == y.trashedAt &&
+                x.createdAt.epochSecond == y.createdAt.epochSecond && x.modifiedAt.epochSecond == y.modifiedAt.epochSecond &&
+                VaultData.realChanges(x.password, x.history).map { it.password to it.replacedAt.epochSecond } == y.history.map { it.password to it.replacedAt.epochSecond } &&
+                x.fields.size == y.fields.size && fields(x, x) == fields(y, x)
+        }
+    }
+
     private fun times(created: Instant, modified: Instant) = TimeData(
         creationTime = created,
         lastAccessTime = modified,
@@ -241,15 +286,27 @@ object KdbxBackup {
 
     private fun fields(item: VaultItem, password: String) = EntryFields(
         mapOf(
-            BasicField.Title.key to EntryValue.Plain(item.title),
-            BasicField.UserName.key to EntryValue.Plain(item.username),
+            BasicField.Title.key to plainValue(item.title),
+            BasicField.UserName.key to plainValue(item.username),
             BasicField.Password.key to protectedValue(password),
-            BasicField.Url.key to EntryValue.Plain(item.url),
-            BasicField.Notes.key to if (item.kind == ItemKind.NOTE) protectedValue(item.notes) else EntryValue.Plain(item.notes),
+            BasicField.Url.key to plainValue(item.url),
+            BasicField.Notes.key to if (item.kind == ItemKind.NOTE) protectedValue(item.notes) else plainValue(item.notes),
         ) + item.fields.filter { it.name !in basicKeys && it.name != KEY_OTP }.associate { f ->
-            f.name to if (f.secret) protectedValue(f.value) else EntryValue.Plain(f.value)
+            f.name to if (f.secret) protectedValue(f.value) else plainValue(f.value)
         } + (if (item.totp.isNotEmpty()) mapOf(KEY_OTP to protectedValue(item.totp)) else emptyMap()),
     )
+
+    /**
+     * The name of a foreign custom field as this app can write it back later: no line breaks or
+     * control characters, and different from every other name of the item.
+     */
+    private fun usableName(name: String, taken: MutableSet<String>): String {
+        val clean = name.map { if (it < ' ' || it in '\u007f'..'\u009f' || it == '\u2028') ' ' else it }.joinToString("").trim().ifEmpty { "추가 칸" }
+        var result = clean
+        var n = 2
+        while (result in basicKeys || result == KEY_OTP || !taken.add(result)) result = "$clean (${n++})"
+        return result
+    }
 
     private fun toEntry(item: VaultItem): Entry {
         val custom = buildMap {
@@ -311,7 +368,7 @@ object KdbxBackup {
         )
         val meta = Meta(
             generator = GENERATOR,
-            name = "금고냥 백업",
+            name = "볼트 백업",
             recycleBinEnabled = true,
             recycleBinUuid = recycleBinId,
             historyMaxItems = com.hacknyang.pvm.domain.VaultData.MAX_HISTORY,
@@ -321,7 +378,7 @@ object KdbxBackup {
                 KEY_CREATED_AT to CustomDataValue(now.toString()),
             ),
         )
-        val root = Group(uuid = UUID.randomUUID(), name = "금고냥", groups = kindGroups + recycleBin)
+        val root = Group(uuid = UUID.randomUUID(), name = "볼트", groups = kindGroups + recycleBin)
         val header = DatabaseHeader.Ver4x.create(random).copy(
             version = FormatVersion(4, 0),
             cipherId = BaseCiphers.Aes.uuid,
@@ -387,8 +444,9 @@ object KdbxBackup {
                 }
                 if (entry.binaries.isNotEmpty()) unsupported += "첨부 파일 ${entry.binaries.size}개: $title"
                 // Custom fields are kept as extra fields; KeePassXC's "otp" field is the two-step key.
+                val names = HashSet<String>()
                 val extra = entry.fields.entries.filter { it.key !in basicKeys && it.key != KEY_OTP }.map { (name, value) ->
-                    ItemField(name, value.content, secret = value is EntryValue.Encrypted)
+                    ItemField(usableName(name, names), value.content, secret = value is EntryValue.Encrypted)
                 }
                 val otp = entry.fields[KEY_OTP]?.content.orEmpty()
                 if (entry.times?.expires == true) unsupported += "만료일: $title"

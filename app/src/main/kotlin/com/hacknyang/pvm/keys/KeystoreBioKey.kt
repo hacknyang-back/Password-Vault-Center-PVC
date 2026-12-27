@@ -36,6 +36,9 @@ object KeystoreBioKey {
 
         /** A new biometric was enrolled or the lock screen was removed. The key is gone for good. */
         data object Invalidated : CipherResult
+
+        /** The key store did not answer. Says nothing about the key: the password and the card still open the vault. */
+        data object Unavailable : CipherResult
     }
 
     private fun keyStore(): KeyStore = KeyStore.getInstance(PROVIDER).apply { load(null) }
@@ -80,11 +83,14 @@ object KeystoreBioKey {
     }
 
     private fun cipher(alias: String, build: (SecretKey) -> Cipher): CipherResult {
-        val key = keyStore().getKey(alias, null) as? SecretKey ?: return CipherResult.Missing
         return try {
+            val key = keyStore().getKey(alias, null) as? SecretKey ?: return CipherResult.Missing
             CipherResult.Ready(build(key))
         } catch (e: KeyPermanentlyInvalidatedException) {
             CipherResult.Invalidated
+        } catch (e: Exception) {
+            // GeneralSecurityException, ProviderException or IOException, depending on the phone.
+            CipherResult.Unavailable
         }
     }
 

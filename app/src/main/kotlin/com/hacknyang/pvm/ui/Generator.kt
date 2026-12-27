@@ -1,24 +1,20 @@
 package com.hacknyang.pvm.ui
 
-import androidx.compose.ui.text.withStyle
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -39,6 +35,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.hacknyang.pvm.R
@@ -64,7 +61,7 @@ internal fun StrengthBar(bits: Double) {
         Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             for (i in 0..3) {
                 Box(
-                    Modifier.weight(1f).height(5.dp).background(
+                    Modifier.weight(1f).height(4.dp).background(
                         if (i <= level.ordinal) color else MaterialTheme.colorScheme.outlineVariant,
                         RoundedCornerShape(50),
                     ),
@@ -77,7 +74,7 @@ internal fun StrengthBar(bits: Double) {
             Strength.STRONG, Strength.VERY_STRONG -> if (androidx.compose.foundation.isSystemInDarkTheme()) Brand.Good else Brand.GoodInk
             else -> color
         }
-        Text(words, style = MaterialTheme.typography.labelLarge, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = ink)
+        Text(words, style = MaterialTheme.typography.labelMedium, color = ink)
     }
 }
 
@@ -89,45 +86,25 @@ internal fun StrengthBar(bits: Double) {
 @Composable
 internal fun GeneratorPanel(made: String, style: Style, length: Int, onStyle: (Style) -> Unit, onLength: (Int) -> Unit, onAgain: () -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Surface(
-            shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surface, modifier = Modifier.fillMaxWidth(),
-            border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-        ) {
-            Column(Modifier.padding(start = 18.dp, end = 6.dp, top = 16.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Surface(shape = CardShape, color = MaterialTheme.colorScheme.surface, modifier = Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(start = 16.dp, end = 4.dp, top = 12.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(colorized(made), Modifier.weight(1f), style = MaterialTheme.typography.titleLarge, fontFamily = FontFamily.Monospace)
+                    Text(colorized(made), Modifier.weight(1f), fontSize = 18.sp, lineHeight = 26.sp, fontWeight = FontWeight.Medium, fontFamily = FontFamily.Monospace)
                     IconButton(onAgain, Modifier.size(48.dp)) {
-                        Icon(LineIcons.Restore, stringResource(R.string.gen_again), Modifier.size(22.dp), tint = MaterialTheme.colorScheme.primary)
+                        Icon(LineIcons.Refresh, stringResource(R.string.gen_again), Modifier.size(20.dp), tint = MaterialTheme.colorScheme.primary)
                     }
                 }
                 Box(Modifier.padding(end = 12.dp)) { StrengthBar(PasswordGenerator.bits(style, length)) }
             }
         }
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
             for ((option, label) in listOf(
                 Style.STRONG to R.string.gen_strong_short,
                 Style.READABLE to R.string.gen_readable_short,
                 Style.EASY to R.string.gen_easy_short,
                 Style.DIGITS to R.string.gen_digits_short,
             )) {
-                FilterChip(
-                    selected = style == option,
-                    onClick = { onStyle(option) },
-                    label = { Text(stringResource(label), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold) },
-                    modifier = Modifier.heightIn(min = 34.dp),
-                    shape = RoundedCornerShape(50),
-                    colors = FilterChipDefaults.filterChipColors(
-                        containerColor = MaterialTheme.colorScheme.surface,
-                        selectedContainerColor = Brand.AccentDeep,
-                        selectedLabelColor = Color.White,
-                    ),
-                    border = FilterChipDefaults.filterChipBorder(
-                        enabled = true,
-                        selected = style == option,
-                        borderColor = MaterialTheme.colorScheme.outlineVariant,
-                        selectedBorderColor = Brand.AccentDeep,
-                    ),
-                )
+                ChoiceChip(stringResource(label), style == option) { onStyle(option) }
             }
         }
         Text(
@@ -144,11 +121,8 @@ internal fun GeneratorPanel(made: String, style: Style, length: Int, onStyle: (S
         )
         if (style == Style.DIGITS) Text(stringResource(R.string.gen_digits_note), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error)
         // Length as a slider, as rival apps do; the shorter/longer buttons stay for an exact step.
-        Surface(
-            shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surface, modifier = Modifier.fillMaxWidth(),
-            border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-        ) {
-            Column(Modifier.padding(start = 18.dp, end = 4.dp, top = 6.dp, bottom = 8.dp)) {
+        Surface(shape = CardShape, color = MaterialTheme.colorScheme.surface, modifier = Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(start = 16.dp, end = 4.dp, top = 4.dp, bottom = 6.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
                         stringResource(if (style == Style.READABLE) R.string.gen_words else R.string.gen_length, length),
@@ -205,7 +179,7 @@ internal fun GeneratorScreen(model: AppModel) {
         busy = model.busy,
         bottom = {
             CopiedLine(model)
-            BigButton(stringResource(R.string.gen_copy), enabled = !model.busy) { model.copyText(null, state.made) }
+            BigButton(stringResource(R.string.gen_copy), enabled = !model.busy, icon = LineIcons.Copy) { model.copyText(null, state.made) }
         },
         tabs = { TabBar(model, Tab.MAKE) },
     ) {

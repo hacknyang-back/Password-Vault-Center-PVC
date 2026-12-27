@@ -3,31 +3,20 @@ package com.hacknyang.pvm.autofill
 import android.app.Activity
 import android.content.Intent
 import android.os.Build
-import androidx.annotation.RequiresApi
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
-import android.view.WindowManager
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
+import androidx.annotation.RequiresApi
 import androidx.biometric.BiometricManager
 import androidx.biometric.BiometricPrompt
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.width
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.credentials.CreatePublicKeyCredentialRequest
 import androidx.credentials.CreatePublicKeyCredentialResponse
@@ -52,20 +41,21 @@ import com.hacknyang.pvm.policy.WebAuthn
 import com.hacknyang.pvm.session.Startup
 import com.hacknyang.pvm.session.UnlockResult
 import com.hacknyang.pvm.session.VaultSession
+import com.hacknyang.pvm.ui.AskedByHeader
 import com.hacknyang.pvm.ui.BigButton
 import com.hacknyang.pvm.ui.Body
-import com.hacknyang.pvm.ui.Mascot
+import com.hacknyang.pvm.ui.LineIcons
 import com.hacknyang.pvm.ui.Page
 import com.hacknyang.pvm.ui.PinPad
 import com.hacknyang.pvm.ui.PvmTheme
 import com.hacknyang.pvm.ui.QuietButton
-import com.hacknyang.pvm.ui.Warning
-import org.json.JSONObject
+import com.hacknyang.pvm.ui.guardContents
 import java.io.File
 import java.time.Instant
 import java.util.UUID
 import java.util.concurrent.Executors
 import javax.crypto.Cipher
+import org.json.JSONObject
 
 /**
  * Passkey screens opened by Android's passkey sheet: saving a new passkey, opening the vault to
@@ -131,13 +121,15 @@ class PasskeyActivity : FragmentActivity() {
     private val main = Handler(Looper.getMainLooper())
     private var state by mutableStateOf<State>(State.Checking)
     private var busy by mutableStateOf(false)
-    private var wrong by mutableStateOf(0)
+    /** Why the last attempt did not open the vault. */
+    private var refused by mutableStateOf<UnlockResult?>(null)
+    private var attempts by mutableStateOf(0)
     private var bioAsked = false
     private var newPasskey: NewPasskey? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(null)
-        window.setFlags(WindowManager.LayoutParams.FLAG_SECURE, WindowManager.LayoutParams.FLAG_SECURE)
+        window.guardContents()
         setResult(Activity.RESULT_CANCELED)
         if (Build.VERSION.SDK_INT < 34) return finish()
         // A sign-in signed when the list was made needs no second unlock.
@@ -210,7 +202,7 @@ class PasskeyActivity : FragmentActivity() {
         } else {
             val json = JSONObject(call.requestJson)
             val rp = json.getJSONObject("rp")
-            val rpId = rp.optString("id").ifEmpty { SiteMatch.host(origin) }.lowercase()
+            val rpId = rp.optString("id").ifEmpty { SiteMatch.exactHost(origin) }.lowercase()
             WebAuthn.checkOrigin(origin, rpId)
             val algs = json.optJSONArray("pubKeyCredParams")
             val es256 = algs == null || algs.length() == 0 || (0 until algs.length()).any { algs.getJSONObject(it).optInt("alg") == -7 }
@@ -266,7 +258,7 @@ class PasskeyActivity : FragmentActivity() {
         val entries = mutableListOf<CredentialEntry>()
         for (option in begin.beginGetCredentialOptions.filterIsInstance<BeginGetPublicKeyCredentialOption>()) {
             val json = runCatching { JSONObject(option.requestJson) }.getOrNull() ?: continue
-            val rpId = json.optString("rpId").ifEmpty { origin?.let(SiteMatch::host).orEmpty() }.lowercase()
+            val rpId = json.optString("rpId").ifEmpty { origin?.let(SiteMatch::exactHost).orEmpty() }.lowercase()
             if (rpId.isEmpty()) continue
             if (origin != null && runCatching { WebAuthn.checkOrigin(origin, rpId) }.isFailure) continue
             val allow = json.optJSONArray("allowCredentials")?.let { a -> (0 until a.length()).map { a.getJSONObject(it).getString("id").trimEnd('=') }.toSet() }.orEmpty()
@@ -317,7 +309,7 @@ class PasskeyActivity : FragmentActivity() {
         val option = request.credentialOptions.filterIsInstance<GetPublicKeyCredentialOption>().firstOrNull() ?: return null
         val pk = passkeys().firstOrNull { it.first.id.toString() == itemId }?.second ?: return null
         val json = JSONObject(option.requestJson)
-        val rpId = json.optString("rpId").ifEmpty { SiteMatch.host(origin) }.lowercase()
+        val rpId = json.optString("rpId").ifEmpty { SiteMatch.exactHost(origin) }.lowercase()
         if (pk.rpId != rpId) return null
         WebAuthn.checkOrigin(origin, rpId)
         return WebAuthn.assert(pk, WebAuthn.fromB64url(json.getString("challenge")), origin, option.clientDataHash)
@@ -350,23 +342,19 @@ class PasskeyActivity : FragmentActivity() {
         done(result)
     }
 
-    private fun unlockWithPassword(pin: String) = run({
-        when (session.unlockWithPassword(pin)) {
-            is UnlockResult.Opened -> if (session.mustSetPassword) State.Refused(R.string.autofill_open_app) else opened() ?: State.Checking
-            else -> null
-        }
-    }) { next -> if (next == null) wrong++ else state = next }
+    /** The next page, or null with [refused] saying why the vault stayed closed. */
+    private fun openedOr(result: UnlockResult?): State? = when {
+        result is UnlockResult.Opened -> if (session.mustSetPassword) State.Refused(R.string.autofill_open_app) else opened() ?: State.Checking
+        else -> null.also { main.post { refused = result } }
+    }
+
+    private fun unlockWithPassword(pin: String) = run({ openedOr(session.unlockWithPassword(pin)) }) { next -> if (next == null) attempts++ else state = next }
 
     private fun askFingerprint(cipher: Cipher) {
         val callback = object : BiometricPrompt.AuthenticationCallback() {
             override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
                 val unlocked = result.cryptoObject?.cipher ?: return
-                run({
-                    when (session.unlockWithBio(KeystoreBioKey.AuthenticatedWrapper(unlocked))) {
-                        is UnlockResult.Opened -> opened() ?: State.Checking
-                        else -> null
-                    }
-                }) { next -> if (next != null) state = next }
+                run({ openedOr(session.unlockWithBio(KeystoreBioKey.AuthenticatedWrapper(unlocked))) }) { next -> if (next == null) attempts++ else state = next }
             }
         }
         val info = BiometricPrompt.PromptInfo.Builder()
@@ -385,21 +373,12 @@ class PasskeyActivity : FragmentActivity() {
         Page(
             stringResource(R.string.passkey_title),
             busy = busy,
-            header = {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Mascot(40.dp)
-                    Spacer(Modifier.width(10.dp))
-                    Column {
-                        Text(stringResource(R.string.passkey_title), style = MaterialTheme.typography.titleLarge, color = Color.White)
-                        if (where.isNotEmpty()) Text(where, style = MaterialTheme.typography.bodyMedium, color = Color.White.copy(alpha = 0.72f))
-                    }
-                }
-            },
+            header = { AskedByHeader(stringResource(R.string.passkey_title), where) },
             bottom = {
                 when (val s = state) {
                     is State.Locked -> {
-                        if (s.bioCipher != null) BigButton(stringResource(R.string.lock_bio), enabled = !busy) { askFingerprint(s.bioCipher) }
-                        PinPad(resetKey = wrong, enabled = !busy, actionLabel = stringResource(R.string.lock_password_open), minLength = 1) { unlockWithPassword(it) }
+                        if (s.bioCipher != null) BigButton(stringResource(R.string.lock_bio), enabled = !busy, icon = LineIcons.Fingerprint) { askFingerprint(s.bioCipher) }
+                        PinPad(resetKey = attempts, enabled = !busy, actionLabel = stringResource(R.string.lock_password_open), minLength = 1) { unlockWithPassword(it) }
                     }
                     is State.Confirm -> {
                         BigButton(stringResource(R.string.passkey_save), enabled = !busy) { save(s.request) }
@@ -420,7 +399,7 @@ class PasskeyActivity : FragmentActivity() {
                         }
                     }
                     Body(stringResource(R.string.passkey_unlock_body))
-                    if (wrong > 0) Warning(stringResource(R.string.autofill_wrong))
+                    if (attempts > 0) UnlockTrouble(refused)
                 }
                 is State.Confirm -> {
                     Body(stringResource(R.string.passkey_save_body, s.request.rpId, s.request.userName.ifEmpty { "-" }))

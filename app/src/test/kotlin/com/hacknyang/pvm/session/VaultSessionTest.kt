@@ -1,15 +1,20 @@
 package com.hacknyang.pvm.session
 
+import com.hacknyang.pvm.policy.WebAuthn
 import com.hacknyang.pvm.backup.BackupFormatException
 import com.hacknyang.pvm.backup.KdbxBackup
 import com.hacknyang.pvm.crypto.Argon2Params
 import com.hacknyang.pvm.domain.ItemKind
+import com.hacknyang.pvm.domain.PasswordHistoryEntry
 import com.hacknyang.pvm.domain.VaultItem
 import com.hacknyang.pvm.lock.AttemptThrottle
 import com.hacknyang.pvm.policy.RecoveryCode
 import com.hacknyang.pvm.vault.BioWrapper
 import com.hacknyang.pvm.vault.DeviceBinder
 import com.hacknyang.pvm.vault.DeviceKeyUnavailableException
+import com.hacknyang.pvm.vault.FaultHook
+import com.hacknyang.pvm.vault.SaveStep
+import com.hacknyang.pvm.vault.VaultFormat
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
@@ -87,7 +92,7 @@ class VaultSessionTest {
     private var clock = 1_000_000L
     private val keyring = FakeKeyring()
 
-    private fun session(dir: File = folder.root) = VaultSession(dir, keyring, small, small) { clock }
+    private fun session(dir: File = folder.root, hook: FaultHook = FaultHook.NONE) = VaultSession(dir, keyring, small, small, hook) { clock }
 
     /** First run up to a confirmed card. Returns the session and the card's code. */
     private fun onboarded(): Pair<VaultSession, String> {
@@ -314,6 +319,97 @@ class VaultSessionTest {
         assertIs<UnlockResult.Opened>(s.unlockWithPassword(password))
     }
 
+    @Test
+    fun `a new card asks for a new backup, because the last one still opens with the old card`() {
+        val (s, first) = onboarded()
+        s.saveItem(login("가짜은행", "Synthetic-1"))
+        val saved = s.prepareBackup()
+        s.recordBackupSaved(saved.attemptId, "볼트-백업.kdbx", readBackOk = true)
+        assertFalse(s.data().changedSinceBackup)
+        val before = s.data().dataRevision
+
+        val second = s.newCard()
+        assertIs<CardResult.Confirmed>(s.confirmCard(second, null))
+        // The automatic backup compares the revision too, so both must notice.
+        assertTrue(s.data().dataRevision > before)
+        assertTrue(s.data().changedSinceBackup)
+        assertEquals(1, KdbxBackup.read(saved.file, first).activeCount)
+        assertEquals(1, KdbxBackup.read(s.prepareBackup().file, second).activeCount)
+    }
+
+    @Test
+    fun `a copy that reads back differently is not a backup`() {
+        val (s, _) = onboarded()
+        s.saveItem(login("가짜은행", "Synthetic-1"))
+        s.recordBackupSaved(s.prepareBackup().attemptId, "볼트-자동백업.kdbx", readBackOk = false)
+        assertTrue(s.data().changedSinceBackup)
+        // The same when the vault was locked while the copy was made.
+        val second = s.prepareBackup()
+        s.lock()
+        s.recordBackupSaved(second.attemptId, "볼트-자동백업.kdbx", readBackOk = false)
+        s.unlockWithPassword(password)
+        assertTrue(s.data().changedSinceBackup)
+        assertTrue(s.data().backups.all { it.savedAt == null })
+    }
+
+    /** After the new file is in place and was opened again, the change is done: its key must stay. */
+    @Test
+    fun `a full disk after a password change does not lose the new password`() {
+        onboarded().first.lock()
+        var full = false
+        val s = session(hook = { if (full && it == SaveStep.PREVIOUS_REFRESH_PARTIALLY_WRITTEN) throw java.io.IOException("no space left") })
+        s.unlockWithPassword(password)
+        full = true
+        assertEquals(PasswordChange.Changed, s.changePassword(password, "50829374"))
+        s.lock()
+        assertIs<UnlockResult.Opened>(s.unlockWithPassword("50829374"))
+        full = false
+        s.lock()
+        assertIs<UnlockResult.Opened>(session().unlockWithPassword("50829374"))
+        assertIs<UnlockResult.Wrong>(session().unlockWithPassword(password))
+    }
+
+    @Test
+    fun `falling back to the save before is told until it was seen, whoever noticed it`() {
+        val (s, _) = onboarded()
+        s.saveItem(login("가짜은행", "Synthetic-1"))
+        s.saveItem(login("가짜상점", "Synthetic-2"))
+        s.lock()
+        val file = File(folder.root, "vault.pvmvault")
+        file.writeBytes(file.readBytes().copyOf(200))
+        // Autofill opens first; it has no place to say it.
+        val autofill = session()
+        autofill.startup()
+        autofill.unlockWithPassword(password)
+        autofill.lock()
+
+        val app = session()
+        app.startup()
+        assertEquals(UnlockResult.Opened(usedPreviousFile = true), app.unlockWithPassword(password))
+        assertEquals(1, app.data().items.size)
+        app.acknowledgePreviousFile()
+        app.lock()
+        app.startup()
+        assertEquals(UnlockResult.Opened(usedPreviousFile = false), app.unlockWithPassword(password))
+    }
+
+    @Test
+    fun `a password that was emptied and typed again does not block the backup`() {
+        val (s, code) = onboarded()
+        val item = login("가짜은행", "Synthetic-1")
+        s.saveItem(item)
+        s.saveItem(item.copy(password = ""))
+        s.saveItem(item.copy(password = "Synthetic-1"))
+        assertEquals(emptyList(), s.data().items.single().history)
+        assertEquals("Synthetic-1", KdbxBackup.read(s.prepareBackup().file, code).items.single().password)
+        // A vault from an earlier version can already hold the repeated entry.
+        val now = Instant.EPOCH
+        val repeated = item.copy(history = listOf(PasswordHistoryEntry("Synthetic-1", now), PasswordHistoryEntry("Synthetic-0", now)))
+        val file = KdbxBackup.create(code, ByteArray(16), 1, listOf(repeated), now)
+        assertTrue(KdbxBackup.sameContents(listOf(repeated), KdbxBackup.read(file, code).items))
+        assertFalse(KdbxBackup.sameContents(listOf(repeated.copy(history = emptyList())), KdbxBackup.read(file, code).items))
+    }
+
     private fun login(title: String, secret: String) = VaultItem(
         id = UUID.randomUUID(), kind = ItemKind.LOGIN, title = title, username = "user", password = secret,
         createdAt = Instant.EPOCH, modifiedAt = Instant.EPOCH,
@@ -425,10 +521,10 @@ class VaultSessionTest {
         s.saveItem(login("가짜은행", "Synthetic-1"))
         val prepared = s.prepareBackup()
         clock += 7_000
-        s.recordBackupSaved(prepared.attemptId, "금고냥-백업.kdbx", readBackOk = true)
+        s.recordBackupSaved(prepared.attemptId, "볼트-백업.kdbx", readBackOk = true)
         val attempt = s.data().backups.single()
         assertEquals(Instant.ofEpochMilli(clock), attempt.savedAt)
-        assertEquals("금고냥-백업.kdbx", attempt.locationName)
+        assertEquals("볼트-백업.kdbx", attempt.locationName)
         assertEquals(true, attempt.readBackOk)
         assertFalse(s.data().changedSinceBackup)
         assertFalse(File(folder.root, "backup.pending").exists())
@@ -728,4 +824,116 @@ class VaultSessionTest {
         assertIs<UnlockResult.Opened>(session().also { it.startup() }.unlockWithPassword(password2))
         assertTrue(code.isNotEmpty())
     }
+
+    // --- two windows on one vault: the app, autofill and passkeys each open it on their own ---
+
+    @Test
+    fun `what another window saved meanwhile is not overwritten`() {
+        val (app, _) = onboarded()
+        val shop = login("가짜상점", "Synthetic-1")
+        app.saveItem(shop)
+        val browser = session()
+        browser.startup()
+        assertIs<UnlockResult.Opened>(browser.unlockWithPassword(password))
+        // A passkey is stored from the browser while the app's session is still open.
+        val passkey = WebAuthn.create("shop.example", "me", byteArrayOf(1), ByteArray(32), "https://shop.example").passkey.fields()
+        browser.saveItem(shop.copy(fields = passkey))
+        val fromBrowser = login("새 항목", "Synthetic-2")
+        browser.saveItem(fromBrowser)
+
+        app.markUsed(shop.id)
+        app.saveItem(shop.copy(notes = "고친 메모"))
+        app.prepareBackup()
+
+        val check = session()
+        check.startup()
+        assertIs<UnlockResult.Opened>(check.unlockWithPassword(password))
+        assertEquals(setOf(shop.id, fromBrowser.id), check.data().items.map { it.id }.toSet())
+        val stored = check.data().items.first { it.id == shop.id }
+        assertEquals("고친 메모", stored.notes)
+        assertEquals(passkey.toSet(), stored.fields.toSet())
+        assertEquals(1, check.data().backups.size)
+    }
+
+    @Test
+    fun `a window that is out of date after new keys or a restore writes nothing`() {
+        val (app, code) = onboarded()
+        app.saveItem(login("가짜상점", "Synthetic-1"))
+        val backup = app.prepareBackup().file
+        val restoring = session()
+        restoring.startup()
+        restoring.restoreFromBackup(backup, code, password2)
+        val file = folder.root.resolve("vault.pvmvault")
+        val before = file.readBytes()
+
+        assertFailsWith<VaultChangedElsewhereException> { app.saveItem(login("늦은 항목", "Synthetic-3")) }
+        assertFailsWith<VaultChangedElsewhereException> { app.changePassword(password, password3) }
+        assertFailsWith<VaultChangedElsewhereException> { app.prepareBackup() }
+        assertContentEquals(before, file.readBytes())
+        val check = session()
+        check.startup()
+        assertIs<UnlockResult.Opened>(check.unlockWithPassword(password2))
+        assertEquals(listOf("가짜상점"), check.data().items.map { it.title })
+    }
+
+    @Test
+    fun `an open vault can still be saved when its file was damaged meanwhile`() {
+        val (s, _) = onboarded()
+        s.saveItem(login("가짜상점", "Synthetic-1"))
+        folder.root.resolve("vault.pvmvault").writeBytes(ByteArray(40) { 7 })
+        s.saveItem(login("둘째", "Synthetic-2"))
+        val check = session()
+        check.startup()
+        assertIs<UnlockResult.Opened>(check.unlockWithPassword(password))
+        assertEquals(2, check.data().items.size)
+    }
+
+    // --- getting a damaged vault back from a backup ---
+
+    private fun damageBoth(change: (ByteArray) -> ByteArray): Map<String, ByteArray> =
+        listOf("vault.pvmvault", "vault.prev.pvmvault").associateWith { name ->
+            val f = folder.root.resolve(name)
+            change(f.readBytes()).also(f::writeBytes)
+        }
+
+    private fun restoresFromDamage(change: (ByteArray) -> ByteArray, startup: (Startup) -> Unit) {
+        val (s, code) = onboarded()
+        s.saveItem(login("가짜상점", "Synthetic-1"))
+        val backup = s.prepareBackup().file
+        s.lock()
+        val damaged = damageBoth(change)
+
+        val r = session()
+        startup(r.startup())
+        assertEquals(UnlockResult.Damaged, r.unlockWithPassword(password))
+        assertFalse(r.restoreKeepsVault)
+        // A wrong card changes nothing.
+        assertFailsWith<BackupFormatException> { r.restoreFromBackup(backup, RecoveryCode.generate(), password2) }
+        for ((name, bytes) in damaged) assertContentEquals(bytes, folder.root.resolve(name).readBytes())
+
+        r.restoreFromBackup(backup, code, password2)
+        assertTrue(r.isUnlocked)
+        assertTrue(r.restoreKeepsVault)
+        assertFalse(r.hasArchive)
+        r.lock()
+        val check = session()
+        assertIs<Startup.Locked>(check.startup())
+        assertIs<UnlockResult.Opened>(check.unlockWithPassword(password2))
+        assertEquals(listOf("가짜상점"), check.data().items.map { it.title })
+        // The damaged files are still there, byte for byte.
+        val kept = folder.root.listFiles()!!.filter { it.name.startsWith("vault.corrupt-") }.map { it.readBytes().toList() }.toSet()
+        assertEquals(damaged.values.map { it.toList() }.toSet(), kept)
+    }
+
+    @Test
+    fun `a vault whose files cannot be read is restored from a backup`() =
+        restoresFromDamage({ ByteArray(64) { 9 } }) { assertEquals(Startup.Damaged, it) }
+
+    @Test
+    fun `a vault that looks fine but does not open is restored from a backup`() =
+        restoresFromDamage({ b ->
+            // Changed inside, with the outer form still in order.
+            val p = VaultFormat.parse(b)
+            VaultFormat.encode(p.header, p.bodyNonce, p.bodyCiphertext.copyOf().also { it[0] = (it[0] + 1).toByte() })
+        }) { assertIs<Startup.Locked>(it) }
 }

@@ -12,6 +12,7 @@ import app.keemobile.kotpass.models.Meta
 import app.keemobile.kotpass.models.XmlContext
 import app.keemobile.kotpass.xml.DefaultXmlContentParser
 import app.keemobile.kotpass.xml.XmlContentParser
+import com.hacknyang.pvm.domain.ItemField
 import com.hacknyang.pvm.domain.ItemKind
 import com.hacknyang.pvm.domain.PasswordHistoryEntry
 import com.hacknyang.pvm.domain.VaultItem
@@ -25,6 +26,7 @@ import java.util.Random
 import java.util.UUID
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 /** Synthetic items only. No real credentials appear anywhere in the tests. */
@@ -79,6 +81,48 @@ class KdbxBackupTest {
         assertEquals(4, preview.activeCount)
         assertEquals(1, preview.trashedCount)
         assertEquals(emptyList(), preview.unsupported)
+    }
+
+    private fun trip(vararg items: VaultItem): List<VaultItem> =
+        KdbxBackup.read(KdbxBackup.create(code, Synthetic.vaultId, 1, items.toList(), Synthetic.now), code).items
+
+    @Test
+    fun textThatPlainXmlWouldChangeComesBackExactly() {
+        val texts = listOf("끝에 줄바꿈\n", "a\r\nb", "a\rb", "  앞뒤 빈칸  ", "   ", "\n\n", "제어\u0001문자", "a\u0085b\u2028c", "a\uFFFFb", "탭\t가운데")
+        for ((i, text) in texts.withIndex()) {
+            val item = Synthetic.items[0].copy(
+                title = "제목$text", username = text, url = text, notes = text, password = text, trashedAt = null,
+                fields = listOf(ItemField("칸", text), ItemField("숨긴 칸", text, secret = true)),
+            )
+            val back = trip(item).single()
+            assertEquals(item.copy(fields = emptyList()), back.copy(fields = emptyList()), "text $i")
+            assertEquals(item.fields.map { it.name to it.value }, back.fields.map { it.name to it.value }, "text $i")
+            assertTrue(KdbxBackup.sameContents(listOf(item), listOf(back)), "text $i")
+        }
+    }
+
+    @Test
+    fun theComparisonNoticesEveryKindOfLoss() {
+        val item = Synthetic.items[0].copy(
+            totp = "otpauth://totp/A:b?secret=JBSWY3DPEHPK3PXP", trashedAt = Synthetic.now,
+            fields = listOf(ItemField("회원 번호", "A-1"), ItemField("열쇠", "k", secret = true)),
+        )
+        assertTrue(KdbxBackup.sameContents(listOf(item), listOf(item)))
+        val losses = mapOf(
+            "totp" to item.copy(totp = ""),
+            "field gone" to item.copy(fields = item.fields.take(1)),
+            "field value" to item.copy(fields = listOf(item.fields[0].copy(value = "A-2"), item.fields[1])),
+            "hidden field shown" to item.copy(fields = listOf(item.fields[0], item.fields[1].copy(secret = false))),
+            "history date" to item.copy(history = item.history.map { it.copy(replacedAt = Synthetic.now) }),
+            "trash date" to item.copy(trashedAt = Synthetic.now.plusSeconds(9)),
+            "modified" to item.copy(modifiedAt = Synthetic.now),
+            "favorite" to item.copy(favorite = false),
+            "notes" to item.copy(notes = ""),
+        )
+        for ((what, other) in losses) assertFalse(KdbxBackup.sameContents(listOf(item), listOf(other)), what)
+        // A name the format keeps for itself cannot be carried; the comparison must say so.
+        val clash = item.copy(trashedAt = null, fields = listOf(ItemField("Title", "x")))
+        assertFalse(KdbxBackup.sameContents(listOf(clash), trip(clash)))
     }
 
     @Test
@@ -168,6 +212,14 @@ class KdbxBackupTest {
         }.toByteArray()
     }
 
+    /** A well-encrypted file whose XML was changed by [edit]. */
+    private fun hostileXml(edit: (String) -> String): ByteArray = hostile(
+        parser = object : XmlContentParser by DefaultXmlContentParser {
+            override fun marshalContent(context: XmlContext.Encode, content: DatabaseContent, pretty: Boolean): String =
+                edit(DefaultXmlContentParser.marshalContent(context, content, pretty))
+        },
+    )
+
     private fun argon(memory: ULong, iterations: ULong, parallelism: UInt) = KdfParameters.Argon2(
         variant = KdfParameters.Argon2.Variant.Argon2id,
         salt = ByteArray(32).toByteString(),
@@ -200,16 +252,21 @@ class KdbxBackupTest {
             "<!doctype KeePassFile SYSTEM \"http://127.0.0.1:9/x.dtd\">",
         )
         for (doctype in payloads) {
-            val injecting = object : XmlContentParser by DefaultXmlContentParser {
-                override fun marshalContent(context: XmlContext.Encode, content: DatabaseContent, pretty: Boolean): String {
-                    val xml = DefaultXmlContentParser.marshalContent(context, content, pretty)
-                    val at = xml.indexOf("<KeePassFile")
-                    return xml.substring(0, at) + doctype + xml.substring(at)
-                }
-            }
-            val e = assertFailsWith<BackupFormatException>(doctype) { KdbxBackup.read(hostile(parser = injecting), code) }
+            val file = hostileXml { it.replaceFirst("<KeePassFile", "$doctype<KeePassFile") }
+            val e = assertFailsWith<BackupFormatException>(doctype) { KdbxBackup.read(file, code) }
             assertEquals(BackupFormatException.Reason.UNSAFE_XML, e.reason)
         }
+    }
+
+    @Test
+    fun xmlInAnotherEncodingIsRefused() {
+        for (charset in listOf(Charsets.UTF_16LE, Charsets.UTF_16BE)) {
+            val file = hostileXml { xml -> String(xml.toByteArray(charset), Charsets.ISO_8859_1) }
+            val e = assertFailsWith<BackupFormatException> { KdbxBackup.read(file, code) }
+            assertEquals(BackupFormatException.Reason.UNSAFE_XML, e.reason, charset.name())
+        }
+        val declared = hostileXml { it.replaceFirst("utf-8", "UTF-7", ignoreCase = true) }
+        assertEquals(BackupFormatException.Reason.UNSAFE_XML, assertFailsWith<BackupFormatException> { KdbxBackup.read(declared, code) }.reason)
     }
 
     @Test

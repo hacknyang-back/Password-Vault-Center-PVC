@@ -383,6 +383,7 @@ class TechCheckActivity : FragmentActivity() {
         when (val result = KeystoreBioKey.decryptCipher(alias, slot.nonce)) {
             KeystoreBioKey.CipherResult.Missing -> say("[bio] Keystore key is missing: slot is dead, use password or card (ADR-002)")
             KeystoreBioKey.CipherResult.Invalidated -> say("[bio] Keystore key was invalidated (new fingerprint or lock change): slot is dead, use password or card")
+            KeystoreBioKey.CipherResult.Unavailable -> say("[bio] the key store did not answer: use password or card")
             is KeystoreBioKey.CipherResult.Ready -> {
                 val start = System.nanoTime()
                 prompt("지문으로 열기 (시험)", result.cipher) { cipher ->
@@ -419,7 +420,7 @@ class TechCheckActivity : FragmentActivity() {
         say("[backup] created and verified in ${(System.nanoTime() - start) / 1_000_000} ms, ${bytes.size} bytes, sha256 ${sha.take(16)}…")
         // From here on only encrypted bytes are handled; the vault could lock without breaking this.
         unlocked = null
-        val name = "금고냥-백업-" + java.text.SimpleDateFormat("yyyyMMdd-HHmmss", java.util.Locale.US).format(java.util.Date()) + ".kdbx"
+        val name = "볼트-백업-" + java.text.SimpleDateFormat("yyyyMMdd-HHmmss", java.util.Locale.US).format(java.util.Date()) + ".kdbx"
         runOnUiThread {
             @Suppress("DEPRECATION")
             startActivityForResult(

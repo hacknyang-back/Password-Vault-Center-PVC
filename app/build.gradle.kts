@@ -13,8 +13,8 @@ android {
         applicationId = "com.hacknyang.pvm"
         minSdk = 26
         targetSdk = 37
-        versionCode = 2
-        versionName = "0.3.0"
+        versionCode = 3
+        versionName = "0.2.0"
     }
 
     // The release key lives outside the repository. local.properties (never committed) may name its
@@ -67,6 +67,10 @@ dependencies {
     implementation("androidx.camera:camera-lifecycle:1.7.0")
     implementation("androidx.camera:camera-view:1.7.0")
     implementation("com.google.zxing:core:3.5.3")
+    constraints {
+        // CameraX brings Guava 33.3.1, which has a known weakness (CVE-2026-102554, fixed in 33.7.2).
+        implementation("com.google.guava:guava:33.7.2-android")
+    }
 
     // Screens. Versions of the Compose libraries come from the BOM.
     implementation(platform("androidx.compose:compose-bom:2026.09.00"))

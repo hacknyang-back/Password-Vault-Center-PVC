@@ -342,6 +342,40 @@ class VaultStoreTest {
         }
     }
 
+    private fun diskFullAt(step: SaveStep) = FaultHook { if (it == step) throw java.io.IOException("no space left") }
+
+    /** The app goes on running after a full disk, unlike after a crash. */
+    @Test
+    fun anArchiveSwapThatFailedNeverTouchesTheArchiveLater() {
+        for (step in listOf(SaveStep.ARCHIVE_TEMP_PARTIALLY_WRITTEN, SaveStep.TEMP_PARTIALLY_WRITTEN)) {
+            val dir = tmp.newFolder()
+            val earlier = newVault("earlier")
+            val old = newVault("old")
+            VaultStore(dir).apply {
+                commit(earlier.fileBytes)
+                replaceKeepingArchive(old.fileBytes) { }
+            }
+            assertFailsWith<java.io.IOException>("$step") { VaultStore(dir, diskFullAt(step)).replaceKeepingArchive(newVault("fresh").fileBytes) { } }
+            // The owner keeps using the vault that is still here.
+            VaultStore(dir).commit(VaultCrypto.save(old.state, "old, edited".toByteArray()).fileBytes)
+            val store = VaultStore(dir)
+            store.startupCheck()
+            assertEquals("old, edited", String(store.open(pwOpen()).vault.body), "$step")
+            assertContentEquals(earlier.fileBytes, store.archive.readBytes(), "$step")
+        }
+    }
+
+    @Test
+    fun aSwapThatIsDoneIsNotReportedAsFailedWhenTheTidyingFails() {
+        val dir = tmp.newFolder()
+        val old = newVault("old")
+        VaultStore(dir).commit(old.fileBytes)
+        VaultStore(dir, diskFullAt(SaveStep.PREVIOUS_REFRESH_PARTIALLY_WRITTEN)).replaceKeepingArchive(newVault("fresh").fileBytes) { }
+        val store = VaultStore(dir)
+        assertEquals("fresh", String(store.open(pwOpen()).vault.body))
+        assertContentEquals(old.fileBytes, store.archive.readBytes())
+    }
+
     @Test
     fun failedVerification_putsTheOldVaultBackAndKeepsTheOldArchive() {
         val dir = tmp.newFolder()
@@ -356,5 +390,29 @@ class VaultStoreTest {
         assertEquals("old", String(VaultStore(dir).open(pwOpen()).vault.body))
         assertContentEquals(earlier.fileBytes, store.archive.readBytes())
         assertEquals(emptyList(), leftovers(dir))
+    }
+
+    @Test
+    fun crashWhileReplacingADamagedVault_losesNothing() {
+        for (step in listOf(SaveStep.TEMP_PARTIALLY_WRITTEN, SaveStep.TEMP_SYNCED, SaveStep.CURRENT_REPLACED)) {
+            val dir = tmp.newFolder()
+            val store = VaultStore(dir)
+            val broken = ByteArray(50) { 3 }
+            store.current.writeBytes(broken)
+            store.previous.writeBytes(broken)
+            val restored = newVault("from backup")
+            assertFailsWith<Crash>("$step") { VaultStore(dir, crashAt(step)).commitOverDamaged(restored.fileBytes) }
+            val after = VaultStore(dir)
+            if (step == SaveStep.CURRENT_REPLACED) {
+                assertContentEquals("from backup".toByteArray(), after.open(pwOpen()).vault.body)
+                assertEquals(2, after.quarantinedFiles().size)
+            } else {
+                assertContentEquals(broken, after.current.readBytes(), "$step")
+                assertContentEquals(broken, after.previous.readBytes(), "$step")
+                // And the owner can simply do it again.
+                after.commitOverDamaged(restored.fileBytes)
+                assertContentEquals("from backup".toByteArray(), after.open(pwOpen()).vault.body)
+            }
+        }
     }
 }

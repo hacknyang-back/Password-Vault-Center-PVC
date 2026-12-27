@@ -12,6 +12,7 @@ $tests = 0; $failed = 0
 Get-ChildItem $results -Filter 'TEST-*.xml' | ForEach-Object {
     [xml]$x = Get-Content -Raw $_.FullName
     $tests += [int]$x.testsuite.tests
+    $tests -= [int]$x.testsuite.skipped   # the app says "passed", so a skipped test does not count
     $failed += [int]$x.testsuite.failures + [int]$x.testsuite.errors
 }
 if ($tests -eq 0) { throw 'No unit test results. Run gradlew :app:testDebugUnitTest first.' }

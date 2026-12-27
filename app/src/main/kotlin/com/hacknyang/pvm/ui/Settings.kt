@@ -1,14 +1,9 @@
 package com.hacknyang.pvm.ui
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -16,13 +11,13 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.hacknyang.pvm.keys.KeystoreDeviceKey
 import com.hacknyang.pvm.R
+import com.hacknyang.pvm.keys.KeystoreDeviceKey
+import com.hacknyang.pvm.policy.LicenseText
 import java.text.DateFormat
 import java.util.Date
 
@@ -59,7 +54,7 @@ private fun ActionRow(icon: ImageVector, text: String, model: AppModel, first: B
         icon = icon,
         title = text,
         first = first,
-        tint = if (danger) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
+        tint = if (danger) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
         titleColor = if (danger) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
         enabled = !model.busy,
         chevron = true,
@@ -125,7 +120,7 @@ internal fun SettingsScreen(model: AppModel, status: SecurityStatus) {
                 tint = if (home.bioOn) Brand.Good else MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        LinkButton(stringResource(if (showDetail) R.string.status_detail_hide else R.string.status_detail_show)) { showDetail = !showDetail }
+        QuietButton(stringResource(if (showDetail) R.string.status_detail_hide else R.string.status_detail_show)) { showDetail = !showDetail }
         Text(stringResource(R.string.status_note), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 6.dp))
         SeriesCard {
             SeriesRow(LineIcons.Shield, stringResource(R.string.guard_title), detail = stringResource(R.string.guard_entry_line), first = true, enabled = !model.busy, chevron = true) { model.openGuard() }
@@ -162,6 +157,9 @@ internal fun SettingsScreen(model: AppModel, status: SecurityStatus) {
                 ActionRow(LineIcons.Swap, stringResource(R.string.archive_revert_action), model, first = true) { ask = RestoreAsk.REVERT }
                 ActionRow(LineIcons.Trash, stringResource(R.string.archive_delete_action), model, danger = true) { ask = RestoreAsk.DELETE }
             }
+        }
+        SeriesCard(title = stringResource(R.string.settings_about)) {
+            ActionRow(LineIcons.License, stringResource(R.string.licenses_title), model, first = true) { model.openLicenses() }
         }
         NoticeBox(model)
     }
@@ -219,13 +217,7 @@ internal fun SettingsScreen(model: AppModel, status: SecurityStatus) {
             dismissButton = { TextButton({ ask = null }) { Text(stringResource(R.string.action_cancel)) } },
         )
     } else if (askImport) {
-        AlertDialog(
-            onDismissRequest = { askImport = false },
-            title = { Text(stringResource(R.string.import_action)) },
-            text = { Text(stringResource(R.string.import_intro)) },
-            confirmButton = { TextButton({ askImport = false; model.startImport() }) { Text(stringResource(R.string.restore_pick_file)) } },
-            dismissButton = { TextButton({ askImport = false }) { Text(stringResource(R.string.action_cancel)) } },
-        )
+        ImportIntro(model) { askImport = false }
     } else if (backupIntro) {
         AlertDialog(
             onDismissRequest = { backupIntro = false },
@@ -240,6 +232,45 @@ internal fun SettingsScreen(model: AppModel, status: SecurityStatus) {
             dismissButton = { TextButton({ backupIntro = false }) { Text(stringResource(R.string.action_cancel)) } },
         )
     }
+}
+
+/**
+ * The parts by other people that are in this app and their licences: the list first, then each
+ * licence in full, opened by a tap. The words are those of the shipped file, not a summary of it.
+ */
+@Composable
+internal fun LicensesScreen(model: AppModel, text: String) {
+    BackHandler { model.openSettings() }
+    val file = remember(text) { LicenseText.parse(text) }
+    Page(
+        stringResource(R.string.licenses_title),
+        busy = model.busy,
+        bottom = { QuietButton(stringResource(R.string.action_back), enabled = !model.busy) { model.openSettings() } },
+    ) {
+        Body(stringResource(R.string.licenses_own))
+        SeriesCard {
+            Text(file.list, Modifier.padding(16.dp), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface)
+        }
+        SeriesCard(title = stringResource(R.string.licenses_full)) {
+            file.licenses.forEachIndexed { i, (name, words) ->
+                OpenRow(LineIcons.License, MaterialTheme.colorScheme.onSurfaceVariant, name, null, first = i == 0) {
+                    Text(words, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+        }
+    }
+}
+
+/** Says what moving in reads and what to do with the file afterwards, before the file picker opens. */
+@Composable
+internal fun ImportIntro(model: AppModel, onClose: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onClose,
+        title = { Text(stringResource(R.string.import_action)) },
+        text = { Text(stringResource(R.string.import_intro)) },
+        confirmButton = { TextButton({ onClose(); model.startImport() }) { Text(stringResource(R.string.restore_pick_file)) } },
+        dismissButton = { TextButton(onClose) { Text(stringResource(R.string.action_cancel)) } },
+    )
 }
 
 /** First step of a password change: the current password, with the same waits as the lock screen. */
@@ -279,7 +310,7 @@ private fun AutofillRow(model: AppModel) {
     }
     SeriesCard {
         SeriesRow(
-            LineIcons.Key,
+            LineIcons.Form,
             stringResource(R.string.autofill_setting_title),
             detail = stringResource(if (on) R.string.autofill_setting_on else R.string.autofill_setting_off),
             first = true,
@@ -332,7 +363,7 @@ private fun IconsRow() {
     val on = SiteIcons.enabled.value
     SeriesCard {
         SeriesRow(
-            LineIcons.Box,
+            LineIcons.Picture,
             stringResource(R.string.icons_title),
             detail = stringResource(if (on) R.string.icons_on else R.string.icons_off),
             first = true,
@@ -363,7 +394,9 @@ internal fun ImportScreen(model: AppModel, screen: Screen.ImportPreview) {
             Body(stringResource(R.string.import_found, screen.fileName, screen.count))
             if (screen.duplicates > 0) Body(stringResource(R.string.import_duplicates, screen.duplicates))
             if (screen.skipped > 0) Body(stringResource(R.string.import_skipped, screen.skipped))
+            if (screen.oddKeys > 0) Body(stringResource(R.string.import_odd_keys, screen.oddKeys))
+            if (screen.leftOut.isNotEmpty()) Body(stringResource(R.string.import_left_out, screen.leftOut.joinToString(", ")))
         }
-        Warning(stringResource(R.string.import_delete_file))
+        Caution(stringResource(R.string.import_delete_file))
     }
 }

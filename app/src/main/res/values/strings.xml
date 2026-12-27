@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">금고냥</string>
+    <string name="app_name">볼트</string>
 
     <!-- Common -->
     <string name="action_next">다음</string>
@@ -9,7 +9,6 @@
     <string name="action_cancel">취소</string>
     <string name="action_later">나중에 할게요</string>
     <string name="busy_working">처리하고 있어요. 잠시만 기다려 주세요.</string>
-    <string name="key_sentence">평소에는 지문으로, 지문이 안 되면 금고 비밀번호로, 비밀번호를 잊으면 복구 카드로 엽니다. 백업 파일은 복구 카드로만 열립니다.</string>
 
     <!-- Keypad -->
     <string name="keypad_delete">지우기</string>
@@ -19,12 +18,11 @@
     <string name="keypad_entered_count">%1$d자리 입력됨</string>
 
     <!-- Welcome -->
-    <string name="welcome_title">금고냥에 오신 것을 환영해요</string>
-    <string name="welcome_body_1">비밀번호를 이 폰 안의 금고에 잠가서 보관하는 앱이에요.</string>
-    <string name="welcome_body_2">우리 서버가 없어요. 회원가입도, 광고도 없어요.</string>
-    <string name="welcome_body_3">시작하려면 세 가지를 준비해요.\n1. 금고 비밀번호 정하기\n2. 종이에 복구 카드 적기\n3. 지문으로 열기 켜기 (선택)</string>
-    <string name="welcome_paper">종이와 펜을 준비해 주세요. 5분쯤 걸려요.</string>
+    <string name="welcome_title">비밀번호는 이 폰 안에만</string>
+    <string name="welcome_body">우리 서버도, 회원가입도, 광고도 없어요.\n준비하는 데 5분쯤 걸려요.</string>
+    <string name="welcome_paper">종이와 펜을 준비해 주세요. 복구 카드를 직접 적어야 해요.</string>
     <string name="welcome_start">시작하기</string>
+    <string name="welcome_ready">준비됐어요</string>
 
     <!-- Vault password -->
     <string name="password_new_title">금고 비밀번호 정하기</string>
@@ -75,7 +73,7 @@
     <string name="card_print_after">인쇄한 종이가 잘 나왔나요? 숫자가 또렷하게 찍혔는지 확인해 주세요. 인쇄가 안 됐으면 손으로 적고 \"다 적었어요\"를 눌러 주세요.</string>
     <string name="card_print_got_it">인쇄한 카드를 받았어요</string>
     <string name="card_print_failed">이 폰에서 인쇄 화면을 열지 못했어요. 손으로 적어 주세요.</string>
-    <string name="card_print_heading">금고냥 복구 카드</string>
+    <string name="card_print_heading">볼트 복구 카드</string>
     <string name="card_print_note">금고 비밀번호를 잊었을 때, 그리고 백업 파일을 열 때 이 숫자가 필요해요. 폰과 따로, 안전한 곳에 보관해 주세요. 사진을 찍지 마세요.</string>
     <string name="card_print_made">만든 날: %1$s</string>
     <string name="card_error_mismatch">입력한 숫자 중 틀린 곳이 있어요. 카드와 한 묶음씩 비교해 주세요.</string>
@@ -105,11 +103,11 @@
     <string name="finish_go">금고로 가기</string>
 
     <!-- Lock screen -->
-    <string name="lock_title">내 비밀번호 금고</string>
-    <string name="lock_subtitle">금고가 잠겨 있어요</string>
+    <string name="lock_title">볼트</string>
+    <string name="lock_subtitle">잠겨 있어요</string>
     <string name="lock_bio">지문으로 열기</string>
     <string name="lock_password">금고 비밀번호로 열기</string>
-    <string name="lock_forgot">비밀번호를 잊었어요 (복구 카드로 열기)</string>
+    <string name="lock_forgot">비밀번호를 잊었어요</string>
     <string name="lock_password_title">금고 비밀번호</string>
     <string name="lock_password_open">열기</string>
     <string name="lock_wrong">금고 비밀번호가 맞지 않아요. (연속 %1$d번째)</string>
@@ -126,24 +124,20 @@
 
     <!-- Damaged -->
     <string name="damaged_title">금고 파일을 읽을 수 없어요</string>
-    <string name="damaged_body">금고 파일이 손상된 것 같아요. 파일은 지우지 않고 그대로 두었어요. 앱을 지우지 말고 도움을 요청해 주세요. 백업에서 복구하는 기능은 준비 중이에요.</string>
+    <string name="damaged_body">금고 파일이 손상돼서 열 수 없어요. 백업 파일과 복구 카드가 있으면 금고를 되살릴 수 있어요.</string>
+    <string name="damaged_next">손상된 파일은 지우지 않고 따로 남겨 둬요. 백업을 찾을 때까지 앱을 지우지 마세요.</string>
+    <string name="lock_changed_elsewhere">다른 화면에서 금고가 바뀌어서 잠갔어요. 방금 하던 것은 저장되지 않았어요. 금고를 다시 열고 한 번 더 해 주세요.</string>
 
     <!-- Home -->
-    <string name="home_title">내 비밀번호 금고</string>
+    <string name="home_title">금고</string>
     <string name="home_lock">잠그기</string>
     <string name="home_kind_login">로그인 정보</string>
     <string name="home_kind_life">생활 비밀번호</string>
     <string name="home_kind_device">기기</string>
     <string name="home_kind_note">비밀 메모</string>
-    <string name="home_count">%1$d개</string>
-    <string name="home_card_missing_title">복구 카드를 아직 확인하지 않았어요</string>
-    <string name="home_card_missing_body">금고 비밀번호를 잊으면 금고를 열 수 없어요. 백업도 만들 수 없어요.</string>
     <string name="home_card_missing_action">복구 카드 만들기</string>
     <string name="home_bio_action">지문으로 열기 켜기</string>
-    <string name="home_bio_body">지문으로 열기가 꺼져 있어요.</string>
     <string name="home_status_title">보호 상태</string>
-    <string name="home_status_bound">금고 비밀번호: 이 폰에 묶여 있어요</string>
-    <string name="home_status_unbound">금고 비밀번호: 아직 이 폰에 묶이지 않았어요 (복구 카드 확인 필요)</string>
     <string name="home_status_card_ok">복구 카드: 확인됨</string>
     <string name="home_status_card_missing">복구 카드: 확인 안 됨</string>
     <string name="home_status_bio_on">지문으로 열기: 켜짐</string>
@@ -155,7 +149,6 @@
 
     <string name="home_search">찾기</string>
     <string name="home_search_hint">이름·아이디·초성으로 찾기</string>
-    <string name="home_copy_password">복사</string>
     <string name="home_copy_password_label">%1$s 비밀번호 복사</string>
     <string name="home_menu_copy_username">아이디 복사</string>
     <string name="home_menu_copy_password">비밀번호 복사</string>
@@ -180,9 +173,11 @@
     <string name="gen_use">이걸로 쓰기</string>
     <string name="home_filter_all">전체</string>
     <string name="home_filter_favorite">즐겨찾기</string>
-    <string name="home_add">+ 새로 추가</string>
+    <string name="home_add">새로 추가</string>
     <string name="home_trash">휴지통 (%1$d)</string>
-    <string name="home_empty">아직 저장한 것이 없어요. 아래 \"+ 새로 추가\"를 눌러 보세요.</string>
+    <string name="home_empty">자주 쓰는 비밀번호부터 넣어 보세요</string>
+    <string name="home_empty_title">아직 비어 있어요</string>
+    <string name="home_empty_add">추가하기</string>
     <string name="home_no_match">찾는 것이 없어요.</string>
     <string name="home_favorite_mark">즐겨찾기</string>
     <string name="home_add_title">무엇을 추가할까요?</string>
@@ -199,8 +194,6 @@
     <string name="item_notes">메모</string>
     <string name="item_show">보기</string>
     <string name="item_hide">가리기</string>
-    <string name="item_copy">복사</string>
-    <string name="item_copied">복사했어요. 30초 뒤에 지우기를 시도해요.</string>
     <string name="item_hidden_password">가려진 비밀번호</string>
     <string name="item_edit">고치기</string>
     <string name="item_to_trash">이 항목을 휴지통으로 보내기</string>
@@ -218,7 +211,7 @@
     <string name="item_discard_body">저장하지 않고 나가면 방금 고친 내용이 사라져요.</string>
     <string name="item_discard_confirm">버리고 나가기</string>
     <string name="item_discard_stay">계속 고치기</string>
-    <string name="item_synthetic_warning">아직 시험 중인 앱이에요. 진짜 비밀번호는 넣지 마세요.</string>
+    <string name="item_backup_first">복구 카드와 백업을 먼저 만들어 두세요.</string>
 
     <!-- Trash -->
     <string name="trash_title">휴지통</string>
@@ -250,27 +243,26 @@
     <!-- Restore -->
     <string name="restore_action">백업에서 복구하기</string>
     <string name="restore_code_title">복구 카드 숫자 입력</string>
-    <string name="restore_code_body">고른 파일: %1$s\n백업 파일은 복구 카드로만 열려요. 카드에 적힌 숫자 44자리를 입력해 주세요.</string>
     <string name="restore_code_open">백업 열어 보기</string>
     <string name="restore_preview_title">이 백업으로 복구할까요?</string>
-    <string name="restore_preview_file">파일: %1$s</string>
-    <string name="restore_preview_made">백업을 만든 때: %1$s</string>
-    <string name="restore_preview_revision">저장 순번: %1$s번째 상태</string>
-    <string name="restore_preview_counts">들어 있는 것: %1$d개 (휴지통 %2$d개 따로)</string>
     <string name="restore_preview_unknown">알 수 없음</string>
-    <string name="restore_preview_unsupported">이 백업에는 금고냥이 가져오지 못하는 것이 있어요. 복구해도 아래 것들은 들어오지 않아요.</string>
+    <string name="restore_preview_unsupported">이 백업에는 볼트가 가져오지 못하는 것이 있어요. 복구해도 아래 것들은 들어오지 않아요.</string>
     <string name="restore_preview_next">다음 화면에서 이 폰에서 쓸 새 금고 비밀번호를 정해요. 복구 카드는 지금 가진 카드를 그대로 써요.</string>
     <string name="restore_preview_apply">이 백업으로 복구하기</string>
     <string name="restore_error_wrong">백업이 열리지 않아요. 숫자가 이 백업의 복구 카드와 다르거나 파일이 손상됐어요. 카드와 한 묶음씩 비교해 주세요.</string>
-    <string name="restore_error_not_backup">금고냥이 열 수 있는 백업 파일이 아니에요. 다른 파일을 골라 주세요.</string>
+    <string name="restore_error_not_backup">볼트가 열 수 있는 백업 파일이 아니에요. 다른 파일을 골라 주세요.</string>
     <string name="restore_error_too_large">파일이 너무 커서 열지 않았어요.</string>
     <string name="restore_error_read">파일을 읽을 수 없었어요. 다시 골라 주세요.</string>
 
     <!-- Errors -->
     <string name="error_unexpected">문제가 생겨서 끝내지 못했어요. 금고는 그대로예요. 다시 해 주세요. (%1$s)</string>
-    <string name="settings_title">설정과 보호 상태</string>
+    <string name="settings_title">설정</string>
     <string name="settings_lock">잠금</string>
     <string name="settings_backup">백업과 복구 카드</string>
+    <string name="settings_about">이 앱에 대해</string>
+    <string name="licenses_title">사용한 부품과 라이선스</string>
+    <string name="licenses_own">이 앱은 Apache License 2.0이에요. 아래는 앱에 들어 있는 다른 사람의 부품이에요.</string>
+    <string name="licenses_full">라이선스 글 전체</string>
     <string name="settings_bio_off">지문으로 열기 끄기</string>
     <string name="settings_bio_off_body">끄면 금고 비밀번호로만 열 수 있어요. 나중에 다시 켤 수 있어요.</string>
     <string name="settings_bio_off_confirm">끄기</string>
@@ -283,7 +275,7 @@
     <string name="status_key_unknown">금고 비밀번호: 이 폰에 묶여 있어요 (키가 있는 곳은 확인 못 함)</string>
     <string name="status_key_unbound">금고 비밀번호: 아직 이 폰에 묶이지 않았어요 (복구 카드 확인 필요)</string>
     <string name="status_internet_none">인터넷 권한: 없음 (설치된 앱의 권한 목록을 읽은 결과)</string>
-    <string name="status_internet_present">인터넷: 우리 서버는 없어요. 유출 확인처럼 누를 때만 쓰고, 비밀번호와 금고는 보내지 않아요.</string>
+    <string name="status_internet_present">인터넷: 우리 서버는 없어요. 유출 확인처럼 누른 것과 사이트 아이콘처럼 켜 둔 것에만 쓰고, 비밀번호와 금고는 보내지 않아요.</string>
     <string name="status_internet_unknown">인터넷 권한: 확인 못 함</string>
     <string name="status_detail_show">자세히 보기</string>
     <string name="status_detail_hide">간단히 보기</string>
@@ -297,7 +289,6 @@
     <string name="home_sort_recent">최근 쓴 순</string>
     <string name="home_sort_name">가나다순</string>
     <string name="home_sort_label">보는 순서 바꾸기</string>
-    <string name="home_settings_short">설정</string>
     <string name="settings_restore">복구 연습과 되돌리기</string>
     <string name="practice_action">복구 연습하기</string>
     <string name="practice_intro_body">백업 파일과 복구 카드로 금고가 정말 되살아나는지 미리 확인해요. 금고는 하나도 바뀌지 않아요.\n\n파일을 고르는 동안 금고가 잠겨요. 연습이 끝나면 다시 열어 주세요.</string>
@@ -319,15 +310,9 @@
     <string name="archive_delete_action">보관 중인 이전 금고 지우기</string>
     <string name="archive_delete_body">지우면 그 금고는 다시 살릴 수 없어요. 지금 금고는 그대로예요.</string>
     <string name="archive_delete_confirm">지우기</string>
-    <string name="brand_product" translatable="false">Vault (볼트)</string>
-    <string name="brand_tag">비밀번호·금고</string>
     <!-- First run and backup, series rows (2026-12-13 design) -->
     <string name="setup_step">처음 설정 %1$d / %2$d</string>
-    <string name="welcome_row_vault">이 폰 안의 금고에 잠가요</string>
-    <string name="welcome_row_vault_detail">비밀번호를 이 폰 안에서만 보관해요.</string>
-    <string name="welcome_row_offline">우리 서버가 없어요</string>
-    <string name="welcome_row_offline_detail">회원가입도, 광고도 없어요.</string>
-    <string name="welcome_prepare">시작하려면 세 가지를 준비해요</string>
+    <string name="welcome_prepare">세 가지를 준비해요</string>
     <string name="welcome_row_password">금고 비밀번호 정하기</string>
     <string name="welcome_row_password_detail">8자리 이상 숫자</string>
     <string name="welcome_row_card">종이에 복구 카드 적기</string>
@@ -349,21 +334,19 @@
     <string name="backup_row_counts">들어 있는 것</string>
     <string name="backup_row_counts_value">%1$d개 (휴지통 %2$d개 따로)</string>
     <string name="backup_summary_title">백업 파일 내용</string>
-    <string name="restore_code_file">고른 파일: %1$s</string>
     <string name="restore_code_hint">백업 파일은 복구 카드로만 열려요. 카드에 적힌 숫자 44자리를 입력해 주세요.</string>
     <string name="item_add_account">이 사이트에 다른 계정 추가</string>
-    <string name="item_accounts_here">이 사이트에 저장한 계정 %1$d개</string>
-    <!-- 금고냥은 이렇게 지켜요 (보안 안내 탭, 설계안 2026-12-13). 검증 기록에 없는 것은 약속하지 않는다. -->
-    <string name="guard_title">금고냥은 이렇게 지켜요</string>
+    <!-- 볼트는 이렇게 지켜요 (보안 안내 탭, 설계안 2026-12-13). 검증 기록에 없는 것은 약속하지 않는다. -->
+    <string name="guard_title">볼트는 이렇게 지켜요</string>
     <string name="guard_entry_line">무엇으로 지키는지, 어디까지 확인했는지</string>
     <string name="guard_lead">무엇으로 지키는지, 그리고 어디까지 확인했는지 숨김없이 보여 드려요.</string>
     <string name="guard_now_title">지금 이 폰의 상태</string>
     <string name="guard_now_body">이 화면을 열 때마다 앱이 폰에서 직접 읽은 값이에요. 읽지 못하면 "확인 못 함"이라고 적어요.</string>
     <string name="guard_now_internet_ok">인터넷: 권한 없음. 이 앱은 밖으로 연결할 수 없어요</string>
     <string name="guard_now_key_unbound">금고 비밀번호 보호: 아직 묶이지 않았어요 · 복구 카드 확인을 마치면 켜져요</string>
-    <string name="guard_promise_title">금고냥의 약속</string>
+    <string name="guard_promise_title">볼트의 약속</string>
     <string name="promise_offline_title">우리 서버가 없어요</string>
-    <string name="promise_offline_body">회원가입도, 서버도, 광고도, 추적도 없어요. 금고와 비밀번호는 이 폰 밖으로 보내지 않아요. 인터넷은 유출 확인, 공개 목록 받기, 사이트 아이콘(켤 때만)처럼 직접 누를 때만 써요.</string>
+    <string name="promise_offline_body">회원가입도, 서버도, 광고도, 추적도 없어요. 금고와 비밀번호는 이 폰 밖으로 보내지 않아요. 인터넷은 유출 확인이나 공개 목록 받기를 누를 때, 그리고 사이트 아이콘을 켰을 때만 써요.</string>
     <string name="promise_locked_title">모든 내용을 잠가서 저장해요</string>
     <string name="promise_locked_body">금고 비밀번호나 지문 없이는 금고 파일을 읽을 수 없어요.</string>
     <string name="promise_device_title">금고 파일만 가져가서는 열 수 없어요</string>
@@ -372,7 +355,7 @@
     <string name="promise_screen_body">캡처와 화면 녹화, 최근 앱 미리보기를 막아요.</string>
     <string name="promise_screen_lock">나가면 바로 잠겨요.</string>
     <string name="promise_backup_title">백업은 세계 표준 형식이에요</string>
-    <string name="promise_backup_body">KeePass 형식이라 금고냥이 없어져도 %1$s 같은 무료 프로그램과 복구 카드로 열 수 있어요.</string>
+    <string name="promise_backup_body">KeePass 형식이라 볼트가 없어져도 %1$s 같은 무료 프로그램과 복구 카드로 열 수 있어요.</string>
     <string name="promise_backup_apps_both">PC의 KeePassXC, 폰의 KeePassDX</string>
     <string name="promise_backup_apps_pc">PC의 KeePassXC</string>
     <string name="guard_tech_title">사용한 기술</string>
@@ -424,10 +407,10 @@
     <string name="guard_fixed_title">찾아서 고친 문제</string>
     <string name="guard_no_audit">이 기록은 AI 교차 검토와 자동 도구 검사 결과예요. 전문 보안 회사의 독립 감사는 아직 받지 않았어요.</string>
     <string name="guard_limits_title">솔직한 한계</string>
-    <string name="limit_digits">숫자 8자리 비밀번호는 1억 가지뿐이에요. 금고냥이 맞혀 보는 속도를 늦추지만, 더 길게 만들수록 안전해요.</string>
+    <string name="limit_digits">숫자 8자리 비밀번호는 1억 가지뿐이에요. 볼트가 맞혀 보는 속도를 늦추지만, 더 길게 만들수록 안전해요.</string>
     <string name="limit_card">복구 카드가 있으면 백업과 이 폰의 금고를 모두 열 수 있어요. 카드는 지갑이 아닌 집에 따로 보관하세요.</string>
     <string name="limit_backup">마지막 백업 뒤에 바꾼 내용은 폰을 잃으면 사라질 수 있어요.</string>
-    <string name="limit_rooted">폰이 해킹(루팅)된 상태라면 금고냥도 완전히 지킬 수 없어요.</string>
+    <string name="limit_rooted">폰이 해킹(루팅)된 상태라면 볼트도 완전히 지킬 수 없어요.</string>
     <string name="limit_keyboard">복사한 내용은 키보드 앱이 따로 기억할 수 있어요.</string>
     <string name="guard_footer">앱 버전 %1$s · 검증 기록 커밋 %2$s</string>
     <string name="home_kind_card">카드</string>
@@ -444,8 +427,8 @@
     <string name="item_totp_key_hint">사이트가 2단계 인증을 켤 때 보여주는 설정 키(영문과 숫자)를 붙여 넣으세요. otpauth:// 주소도 돼요.</string>
     <string name="item_totp_key_bad">2단계 인증 키가 맞지 않아요. 영문 A~Z와 숫자 2~7로 된 16자 이상의 키인지 확인해 주세요.</string>
     <string name="copied_other">복사했어요. 30초 뒤에 지우기를 시도해요.</string>
-    <string name="home_add_short">추가</string>
     <string name="home_group_favorite">즐겨찾기 %1$d</string>
+    <string name="home_group_all">모두 %1$d</string>
     <string name="home_group_recent">최근 7일 동안 쓴 것 %1$d</string>
     <string name="home_group_rest">나머지 %1$d</string>
     <string name="tab_vault">금고</string>
@@ -463,36 +446,53 @@
     <string name="gen_readable">소리 내어 읽기 쉬운 단어를 이어 붙여요. 다른 기기에 보고 입력할 때 좋아요.</string>
     <string name="gen_words">단어 %1$d개</string>
     <string name="gen_copy">복사하기</string>
-    <string name="gen_not_saved">여기서 만든 비밀번호는 어디에도 저장되지 않아요. 복사해서 쓰거나, 항목을 고칠 때 비밀번호 칸 아래 \'만들기\'를 누르세요.</string>    <string name="health_title">비밀번호 점검</string>
+    <string name="gen_not_saved">여기서 만든 비밀번호는 어디에도 저장되지 않아요. 복사해서 쓰거나, 항목을 고칠 때 비밀번호 칸 아래 \'만들기\'를 누르세요.</string>
     <string name="health_weak">약한 비밀번호</string>
     <string name="health_reused">겹치는 비밀번호</string>
     <string name="health_old">1년 넘게 그대로</string>
-    <string name="health_body">로그인, 기기, 와이파이 비밀번호 %1$d개를 이 폰 안에서 살펴봤어요. 비밀번호는 밖으로 나가지 않아요. 숫자를 누르면 해당 항목이 보여요.</string>
+    <string name="health_body">로그인, 기기, 와이파이 비밀번호를 이 폰 안에서 살펴봤어요. 비밀번호는 밖으로 나가지 않아요. 오래된 것은 볼트에 넣거나 바꾼 날부터 세요. 그 전부터 써 온 기간은 볼트가 알 수 없어요.</string>
+    <string name="health_looked">비밀번호 %1$d개를 살펴봤어요</string>
+    <string name="health_items_show">항목 보기</string>
+    <string name="health_items_hide">접기</string>
+    <string name="health_zero">없어요</string>
+    <string name="health_online">누를 때만 인터넷을 써요</string>
+    <string name="health_weak_line">짧거나 흔한 비밀번호예요.</string>
+    <string name="health_reused_line">한 곳이 털리면 같은 비밀번호를 쓰는 다른 곳도 위험해요.</string>
+    <string name="health_old_line">오래된 비밀번호는 모르는 사이에 새어 나갔을 수 있어요.</string>
     <string name="health_none">점검할 로그인 비밀번호가 아직 없어요. 현관문이나 카드 비밀번호처럼 원래 짧은 번호는 점검하지 않아요.</string>
     <string name="health_weak_hint">짧거나 흔한 비밀번호예요. 항목을 눌러 \'만들기\'로 새 비밀번호를 만들고 사이트에서도 바꿔 주세요.</string>
     <string name="health_reused_hint">한 곳이 털리면 같은 비밀번호를 쓰는 다른 곳도 위험해요. 하나씩 다른 비밀번호로 바꿔 주세요.</string>
-    <string name="health_old_hint">오래된 비밀번호는 모르는 사이에 새어 나갔을 수 있어요. 중요한 곳부터 바꿔 주세요.</string>    <string name="autofill_offer">금고냥으로 채우기</string>
-    <string name="autofill_title">금고냥으로 채우기</string>
-    <string name="autofill_bio_title">금고냥으로 채우기</string>
+    <string name="health_old_hint">오래된 비밀번호는 모르는 사이에 새어 나갔을 수 있어요. 중요한 곳부터 바꿔 주세요.</string>
+    <string name="autofill_offer">볼트로 채우기</string>
+    <string name="autofill_title">볼트로 채우기</string>
+    <string name="autofill_bio_title">볼트로 채우기</string>
     <string name="autofill_unlock_body">지문이나 금고 비밀번호로 열면 이 화면에 맞는 아이디와 비밀번호를 골라 채울 수 있어요. 채운 뒤 금고는 바로 다시 잠겨요.</string>
-    <string name="autofill_wrong">열지 못했어요. 비밀번호를 확인하거나, 여러 번 틀렸다면 잠시 뒤에 다시 해 주세요.</string>
-    <string name="autofill_open_app">여기서는 열 수 없어요. 금고냥 앱을 직접 열어 주세요.</string>
+    <string name="autofill_wrong_wait">금고 비밀번호가 맞지 않아요. 여러 번 틀려서 %1$s 뒤에 다시 해 볼 수 있어요.</string>
+    <string name="autofill_device_key">이 폰의 보안 키를 쓸 수 없어요. 볼트 앱을 열고 복구 카드로 열어 주세요.</string>
+    <string name="autofill_damaged">금고 파일을 읽을 수 없어요. 볼트 앱을 직접 열어 확인해 주세요.</string>
+    <string name="autofill_open_app">여기서는 열 수 없어요. 볼트 앱을 직접 열어 주세요.</string>
     <string name="autofill_fits">이 사이트에 맞는 항목</string>
+    <string name="autofill_likely">맞을 수 있는 항목</string>
+    <string name="autofill_app_note">앱은 사이트 주소처럼 확실히 확인할 수 없어요. 직접 설치한 진짜 앱(%1$s)이 맞을 때만 채우세요.</string>
+    <string name="autofill_page_in_app_note">브라우저가 아니라 %1$s 앱 안에 뜬 %2$s 화면이에요. 채우면 그 앱도 비밀번호를 볼 수 있어요.</string>
+    <string name="autofill_http_note">%1$s 의 이 화면은 암호화되지 않은 연결(http)이에요. 같은 와이파이를 쓰는 사람이 비밀번호를 볼 수 있어요.</string>
+    <string name="autofill_none_fit_app">이 앱에 맞는 항목을 찾지 못했어요. 이름으로 찾아보세요.</string>
+    <string name="autofill_others_app_warning">%1$s 앱과 이름이 맞지 않는 항목이에요. 가짜 앱이 아닌지 꼭 확인하고 고르세요.</string>
     <string name="autofill_none_fit">이 사이트 주소로 저장된 항목이 없어요. 이름으로 찾아보세요.</string>
     <string name="autofill_others">다른 항목</string>
     <string name="autofill_others_warning">저장된 주소가 %1$s 와 달라요. 가짜 사이트가 아닌지 꼭 확인하고 고르세요.</string>
     <string name="autofill_setting_title">자동 채우기</string>
-    <string name="autofill_setting_on">켜져 있어요. 다른 앱 로그인 칸에 \'금고냥으로 채우기\'가 떠요.</string>
-    <string name="autofill_setting_off">꺼져 있어요. 누르면 폰 설정에서 금고냥을 고를 수 있어요.</string>
-    <string name="passkey_title">금고냥 패스키</string>
-    <string name="passkey_bio_title">금고냥 열기</string>
+    <string name="autofill_setting_on">켜져 있어요. 다른 앱 로그인 칸에 \'볼트로 채우기\'가 떠요.</string>
+    <string name="autofill_setting_off">꺼져 있어요. 누르면 폰 설정에서 볼트를 고를 수 있어요.</string>
+    <string name="passkey_title">볼트 패스키</string>
+    <string name="passkey_bio_title">볼트 열기</string>
     <string name="passkey_create_entry">패스키를 금고에 저장해요</string>
-    <string name="passkey_open_action">금고냥 열고 패스키 보기</string>
+    <string name="passkey_open_action">볼트 열고 패스키 보기</string>
     <string name="passkey_unlock_body">지문이나 금고 비밀번호로 열어 주세요. 끝나면 금고는 바로 다시 잠겨요.</string>
     <string name="passkey_save">패스키 저장하기</string>
     <string name="passkey_save_body">%1$s 사이트의 %2$s 계정 패스키를 금고에 저장할까요?</string>
     <string name="passkey_save_note">패스키는 비밀번호 대신 쓰는 열쇠예요. 이 사이트에서만 쓸 수 있고, 금고 백업 파일에도 함께 들어가요.</string>
-    <string name="passkey_refused">이 요청은 받을 수 없어요. 금고냥 패스키는 크롬, 삼성 인터넷 같은 브라우저의 https 사이트에서만 쓸 수 있어요.</string>
+    <string name="passkey_refused">이 요청은 받을 수 없어요. 볼트 패스키는 크롬, 삼성 인터넷 같은 브라우저의 https 사이트에서만 쓸 수 있어요.</string>
     <string name="passkey_exists">이 사이트에는 이 계정의 패스키가 이미 금고에 있어요.</string>
     <string name="passkey_failed">처리하지 못했어요. 사이트에서 다시 시도해 주세요.</string>
     <string name="item_passkey">패스키</string>
@@ -509,32 +509,38 @@
     <string name="sync_stop_body">이미 저장된 파일은 그대로 남아요. 이 폰에서 더 이상 덮어쓰지 않을 뿐이에요.</string>
     <string name="sync_picker_failed">저장할 곳을 고르는 화면을 열지 못했어요.</string>
     <string name="breach_action">유출된 비밀번호 확인</string>
+    <string name="breach_card">유출된 적 있는 비밀번호</string>
+    <string name="breach_card_line">다른 사람도 알 수 있어요. 새 비밀번호로 바꿔 주세요.</string>
     <string name="breach_what_leaves">누를 때만 확인해요. 비밀번호는 보내지 않고, 비밀번호로 만든 지문의 앞 5글자만 보내요(Have I Been Pwned).</string>
     <string name="breach_checking">알려진 유출 목록과 비교하고 있어요…</string>
     <string name="breach_failed">확인하지 못했어요. 인터넷 연결을 확인하고 다시 해 주세요.</string>
-    <string name="breach_again">다시 확인하기</string>
     <string name="breach_none">%1$d개 모두 알려진 유출 목록에 없어요</string>
-    <string name="breach_found">유출된 적 있는 비밀번호 %1$d개</string>
     <string name="breach_times">유출 목록에서 %1$,d번 발견</string>
     <string name="breach_found_hint">이 비밀번호는 다른 사람도 알 수 있어요. 눌러서 열고 새 비밀번호로 바꿔 주세요.</string>
     <string name="icons_title">사이트 아이콘 보기</string>
-    <string name="icons_off">꺼져 있어요. 켜면 목록에 사이트 아이콘이 보여요.</string>
-    <string name="icons_on">켜져 있어요. 아이콘은 각 사이트에서 직접 받아요. 사이트는 아이콘을 받아 갔다는 것만 알 수 있고, 아이디와 비밀번호는 보내지 않아요.</string>
+    <string name="icons_off">꺼져 있어요. 켜면 목록에 있는 사이트에서 아이콘을 직접 받아요. 그 사이트와 인터넷 회사는 이 폰이 접속한 것을 알 수 있어요.</string>
+    <string name="icons_on">켜져 있어요. 아이콘은 각 사이트에서 직접 받아요. 그 사이트와 인터넷 회사는 이 폰이 접속한 것을 알 수 있지만, 아이디와 비밀번호는 보내지 않아요.</string>
     <string name="news_action">해킹 사고와 2단계 인증 소식 받기</string>
+    <string name="news_card">해킹 사고 뒤에 안 바꾼 비밀번호</string>
+    <string name="news_card_line">사고가 알려진 사이트예요. 비밀번호가 그대로면 바꿔 주세요.</string>
+    <string name="news_codes_card">2단계 인증을 켤 수 있는 곳</string>
+    <string name="news_codes_line">켜 두면 비밀번호가 새어도 바로 들어오지 못해요.</string>
     <string name="news_what">공개된 전체 목록을 내려받아 폰 안에서 비교해요. 내 사이트 목록이나 비밀번호는 보내지 않아요.</string>
     <string name="news_loading">공개 목록을 내려받아 비교하고 있어요…</string>
-    <string name="news_no_breach">해킹 사고 뒤에 그대로 둔 비밀번호는 없어요</string>
-    <string name="news_breached">해킹 사고 뒤에 안 바꾼 비밀번호 %1$d개</string>
+    <string name="news_no_breach">사이트를 아는 로그인 %1$d개 가운데 사고 뒤에 안 바꾼 비밀번호는 없어요</string>
+    <string name="news_nothing_to_compare">주소가 적힌 로그인이 없어서 사고 목록과 비교하지 못했어요. 항목에 사이트 주소를 넣으면 비교할 수 있어요.</string>
+    <string name="news_unknown_card">사고가 있던 사이트, 바꾼 때를 모름</string>
+    <string name="news_unknown_line">볼트에 넣기 전부터 쓰던 비밀번호라면 바꿔 주세요.</string>
+    <string name="news_unknown_hint">이 사이트는 해킹 사고가 알려진 적이 있어요. 비밀번호를 볼트에 넣은 것은 그 뒤지만, 언제 정한 것인지는 볼트가 알 수 없어요. 사고 뒤에 바꾼 적이 없으면 바꿔 주세요.</string>
     <string name="news_breached_line">%1$s 사고, %2$s 알려짐</string>
     <string name="news_breached_hint">이 사이트는 해킹 사고가 알려진 뒤에도 비밀번호가 그대로예요. 눌러서 열고 바꿔 주세요.</string>
-    <string name="news_codes">2단계 인증을 켤 수 있는 곳 %1$d개</string>
-    <string name="news_codes_hint">이 사이트들은 인증 앱 코드(OTP)를 지원해요. 사이트에서 2단계 인증을 켜고, 나온 키를 항목 편집의 2단계 인증 키에 넣으면 금고냥이 코드를 보여 줘요.</string>
+    <string name="news_codes_hint">이 사이트들은 인증 앱 코드(OTP)를 지원해요. 사이트에서 2단계 인증을 켜고, 나온 키를 항목 편집의 2단계 인증 키에 넣으면 볼트가 코드를 보여 줘요.</string>
     <string name="news_sources">자료: Have I Been Pwned 공개 사고 목록, 2FA Directory(2factorauth)</string>
     <string name="qr_action">QR 코드 찍어서 넣기</string>
     <string name="qr_title">2단계 인증 QR 코드</string>
     <string name="qr_body">사이트가 보여 주는 2단계 인증 QR 코드를 네모 안에 맞춰 주세요. 화면은 저장하거나 보내지 않아요.</string>
     <string name="qr_asking">QR 코드를 찍으려면 카메라를 써도 되는지 물어볼게요.</string>
-    <string name="qr_no_camera">카메라를 쓸 수 없어요. 폰 설정에서 금고냥의 카메라 권한을 켜거나, 설정 키를 직접 붙여 넣어 주세요.</string>
+    <string name="qr_no_camera">카메라를 쓸 수 없어요. 폰 설정에서 볼트의 카메라 권한을 켜거나, 설정 키를 직접 붙여 넣어 주세요.</string>
     <string name="qr_done">QR 코드에서 2단계 인증 키를 넣었어요. 저장하면 코드가 보여요.</string>
     <string name="qr_not_otp">2단계 인증 QR 코드가 아니에요. 사이트의 2단계 인증 설정 화면에 나온 QR 코드를 찍어 주세요.</string>
     <string name="qr_migration">구글 OTP의 \'계정 내보내기\' QR 코드는 아직 못 읽어요. 사이트에서 나온 QR 코드를 찍어 주세요.</string>
@@ -542,8 +548,13 @@
     <string name="import_action">다른 앱에서 옮겨오기</string>
     <string name="import_intro">크롬, 삼성 인터넷, 엣지, 파이어폭스, 비트워든, 1Password, 라스트패스에서 내보낸 CSV 파일을 고르세요. 파일을 고르면 금고가 잠기고, 다시 열면 무엇을 옮길지 먼저 보여 드려요. 삼성 패스의 암호화된 내보내기 파일(.spass)은 아직 못 읽어요.</string>
     <string name="import_found">%1$s 에서 옮길 항목 %2$d개를 찾았어요.</string>
-    <string name="import_duplicates">이미 금고에 같은 것이 있는 %1$d개는 건너뛰어요.</string>
-    <string name="import_skipped">비밀번호가 없거나 읽을 수 없는 %1$d줄은 건너뛰어요.</string>
+    <string name="import_duplicates">금고나 이 목록에 같은 것이 이미 있는 %1$d개는 건너뛰어요.</string>
+    <string name="import_skipped">비밀번호가 없거나 로그인이 아니거나 읽을 수 없는 %1$d줄은 건너뛰어요.</string>
+    <string name="import_odd_keys">2단계 인증 키 %1$d개는 볼트가 코드로 만들 수 없는 종류예요. 항목 안에 글자 그대로 옮겨 둬요.</string>
+    <string name="import_left_out">이 칸의 내용은 옮기지 않아요: %1$s. 필요한 것이 있으면 CSV 파일을 지우기 전에 따로 옮겨 주세요.</string>
+    <string name="import_error_read">고른 CSV 파일을 읽지 못했어요. 파일을 폰에 내려받은 뒤 다시 골라 주세요.</string>
+    <string name="import_error_too_large">CSV 파일이 너무 커요(5MB까지). 비밀번호 목록이 맞는지 확인해 주세요.</string>
+    <string name="import_expired">고른 CSV 파일을 연 지 10분이 지나 지웠어요. 비밀번호가 그대로 보이는 목록이라 오래 두지 않아요. 옮기려면 다시 골라 주세요.</string>
     <string name="import_go">%1$d개 옮기기</string>
     <string name="import_done">%1$d개를 금고에 옮겼어요.</string>
     <string name="import_delete_file">CSV 파일은 비밀번호가 그대로 보이는 파일이에요. 옮긴 뒤에는 꼭 지워 주세요(휴지통도 비우기).</string>
@@ -551,6 +562,5 @@
     <string name="change_at_site">이 사이트에서 비밀번호 바꾸러 가기</string>
     <string name="change_at_site_detail">%1$s 의 비밀번호 바꾸기 화면을 브라우저로 열어요. 바꾼 뒤 돌아와서 고치기로 새 비밀번호를 저장하세요. 금고는 그동안 잠겨요.</string>
     <string name="health_summary_ok">손볼 비밀번호가 없어요</string>
-    <string name="health_summary_bad">손볼 곳이 %1$d개 있어요</string>
-    <string name="health_summary_detail">약한 것, 겹치는 것, 오래된 것을 살펴봤어요 (%1$d개)</string>
+    <string name="health_summary_detail">약한 것, 겹치는 것, 오래된 것을 살펴봤어요</string>
 </resources>

@@ -1,85 +1,80 @@
 package com.hacknyang.pvm.ui
 
 import android.net.Uri
-
-import androidx.compose.foundation.border
-
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.SuggestionChip
-import androidx.compose.material3.Surface
+import androidx.compose.material3.SuggestionChipDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.onClick
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.hacknyang.pvm.R
 import com.hacknyang.pvm.domain.ItemKind
+import com.hacknyang.pvm.domain.ItemTemplates
 import com.hacknyang.pvm.domain.VaultItem
 import com.hacknyang.pvm.policy.KoreanSearch
-import com.hacknyang.pvm.policy.PasswordGenerator
 import com.hacknyang.pvm.policy.SiteNames
-import com.hacknyang.pvm.R
-import kotlinx.coroutines.delay
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.mutableLongStateOf
 import com.hacknyang.pvm.policy.Totp
-import com.hacknyang.pvm.domain.ItemTemplates
 import java.text.DateFormat
 import java.time.Instant
 import java.util.Date
 import java.util.UUID
+import kotlinx.coroutines.delay
 
 private fun kindLabel(kind: ItemKind): Int = when (kind) {
     ItemKind.LOGIN -> R.string.home_kind_login
@@ -135,27 +130,11 @@ private fun VaultItem.matches(query: String): Boolean =
     query.isBlank() || KoreanSearch.matches(title, query) || KoreanSearch.matches(username, query) || KoreanSearch.matches(url, query) ||
         fields.any { !it.secret && KoreanSearch.matches(it.value, query) }
 
+/** One line at the top of home about something left to do. Tapping it goes to the fix. */
 @Composable
-private fun StatusLine(ok: Boolean, text: String) {
-    // The mark carries the state as text, not only as colour.
-    Text((if (ok) "✓ " else "! ") + text, style = MaterialTheme.typography.bodyLarge, color = if (ok) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.error)
-}
-
-/** One line of warning at the top of home. Tapping it goes to the fix. */
-@Composable
-private fun WarningStrip(text: String, enabled: Boolean, onClick: () -> Unit) {
-    Surface(
-        shape = RoundedCornerShape(14.dp),
-        color = MaterialTheme.colorScheme.errorContainer,
-        modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp).clickable(enabled = enabled, role = Role.Button, onClick = onClick),
-    ) {
-        Row(Modifier.padding(start = 16.dp, end = 10.dp, top = 12.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-            Icon(LineIcons.Alert, null, Modifier.size(22.dp), tint = MaterialTheme.colorScheme.error)
-            Spacer(Modifier.width(12.dp))
-            // The warning icon goes with the colour: colour is never the only signal.
-            Text(text, Modifier.weight(1f), color = MaterialTheme.colorScheme.onErrorContainer, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
-            Icon(LineIcons.ChevronRight, null, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onErrorContainer)
-        }
+private fun TodoStrip(text: String, enabled: Boolean, onClick: () -> Unit) {
+    SeriesCard {
+        SeriesRow(LineIcons.Alert, text, first = true, tint = MaterialTheme.colorScheme.primary, enabled = enabled, chevron = true, onClick = onClick)
     }
 }
 
@@ -171,25 +150,25 @@ internal fun CopiedLine(model: AppModel) {
 }
 
 /**
- * A row of the home list. Tapping the row opens the item; the button on the right copies the
+ * A row of the home list. Tapping the row opens the item; the grey icon on the right copies the
  * password straight away, the thing people open the app for. A long press offers the other copies.
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun ItemRow(model: AppModel, item: VaultItem, first: Boolean) {
+private fun ItemRow(model: AppModel, item: VaultItem, first: Boolean, star: Boolean = item.favorite) {
     val favorite = stringResource(R.string.home_favorite_mark)
     val kind = stringResource(kindLabel(item.kind))
     var menu by remember { mutableStateOf(false) }
     val canCopyPassword = item.kind.hasPassword && item.password.isNotEmpty()
     val canCopyUsername = item.kind.hasUsername && item.username.isNotEmpty()
     Column {
-        if (!first) HorizontalDivider(Modifier.padding(start = 70.dp), color = MaterialTheme.colorScheme.outlineVariant)
+        if (!first) RowLine(RowTextStart)
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.weight(1f)) {
                 Row(
                     Modifier
                         .fillMaxWidth()
-                        .heightIn(min = 64.dp)
+                        .heightIn(min = 66.dp)
                         .combinedClickable(
                             role = Role.Button,
                             onClick = { model.openItem(item) },
@@ -198,7 +177,7 @@ private fun ItemRow(model: AppModel, item: VaultItem, first: Boolean) {
                         .semantics(mergeDescendants = true) {
                             contentDescription = listOfNotNull(item.title, item.username.ifEmpty { null }, kind, favorite.takeIf { item.favorite }).joinToString(", ")
                         }
-                        .padding(start = 16.dp, end = 8.dp, top = 10.dp, bottom = 10.dp),
+                        .padding(start = 14.dp, end = 8.dp, top = 10.dp, bottom = 10.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Monogram(item)
@@ -206,9 +185,9 @@ private fun ItemRow(model: AppModel, item: VaultItem, first: Boolean) {
                     Column(Modifier.weight(1f)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(item.title, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
-                            if (item.favorite) {
+                            if (star) {
                                 Spacer(Modifier.width(6.dp))
-                                Icon(LineIcons.Star, null, Modifier.size(16.dp), tint = Brand.Accent)
+                                Icon(LineIcons.Star, null, Modifier.size(14.dp), tint = Faint)
                             }
                         }
                         Text(
@@ -241,16 +220,8 @@ private fun ItemRow(model: AppModel, item: VaultItem, first: Boolean) {
             }
             if (canCopyPassword) {
                 val label = stringResource(R.string.home_copy_password_label, item.title)
-                FilledTonalButton(
-                    onClick = { model.copy(item, CopyWhat.PASSWORD) },
-                    modifier = Modifier.padding(end = 12.dp).heightIn(min = 36.dp).semantics { contentDescription = label },
-                    shape = RoundedCornerShape(50),
-                    colors = ButtonDefaults.filledTonalButtonColors(containerColor = MaterialTheme.colorScheme.primaryContainer, contentColor = MaterialTheme.colorScheme.primary),
-                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp),
-                ) {
-                    Icon(LineIcons.Copy, null, Modifier.size(16.dp))
-                    Spacer(Modifier.width(5.dp))
-                    Text(stringResource(R.string.home_copy_password), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
+                IconButton({ model.copy(item, CopyWhat.PASSWORD) }, Modifier.padding(end = 2.dp).size(48.dp)) {
+                    Icon(LineIcons.Copy, label, Modifier.size(18.dp), tint = Faint)
                 }
             }
         }
@@ -263,6 +234,7 @@ internal fun HomeScreen(model: AppModel, summary: HomeSummary) {
     var showPrevious by remember(summary) { mutableStateOf(summary.usedPreviousFile) }
     var choosingKind by remember { mutableStateOf(false) }
     var backupIntro by remember { mutableStateOf(false) }
+    var askImport by remember { mutableStateOf(false) }
     BackHandler { model.lock(byOwner = true) }
     val lastBackup = summary.lastBackup?.savedAt?.let { DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(it.toEpochMilli())) }
     Page(
@@ -271,78 +243,31 @@ internal fun HomeScreen(model: AppModel, summary: HomeSummary) {
         header = {
             // Adding and locking sit at the top; settings moved to the tab bar.
             TitleRow(stringResource(R.string.home_title)) {
-                BandAction(stringResource(R.string.home_add_short), LineIcons.Plus, enabled = !model.busy) { choosingKind = true }
-                BandAction(stringResource(R.string.home_lock), LineIcons.Lock) { model.lock(byOwner = true) }
+                // The empty vault has its own large add button in the middle of the page.
+                if (summary.items.isNotEmpty()) {
+                    HeaderIcon(LineIcons.Plus, stringResource(R.string.home_add), enabled = !model.busy, tint = MaterialTheme.colorScheme.primary) { choosingKind = true }
+                }
+                HeaderIcon(LineIcons.Lock, stringResource(R.string.home_lock)) { model.lock(byOwner = true) }
             }
             if (summary.items.isNotEmpty()) {
-                Spacer(Modifier.height(14.dp))
-                Box(Modifier.padding(end = 8.dp)) {
+                Box(Modifier.padding(end = HeaderEnd)) {
                     SearchBox(stringResource(R.string.home_search), stringResource(R.string.home_search_hint), model.query) { model.query = it }
                 }
+                FilterRow(model, summary)
             }
         },
         bottom = if (model.copied != null) { { CopiedLine(model) } } else null,
         tabs = { TabBar(model, Tab.VAULT) },
     ) {
-        // One line each, most important first. The full state is at the bottom of the page.
+        // One line at most, the most important one. The full state is on the settings page.
         when {
-            !summary.cardConfirmed -> WarningStrip(stringResource(R.string.home_strip_card), !model.busy) { model.openCardIntro() }
-            lastBackup == null -> WarningStrip(stringResource(R.string.home_strip_backup_none), !model.busy) { backupIntro = true }
-            summary.changedSinceBackup -> WarningStrip(stringResource(R.string.home_strip_backup_changed), !model.busy) { backupIntro = true }
+            !summary.cardConfirmed -> TodoStrip(stringResource(R.string.home_strip_card), !model.busy) { model.openCardIntro() }
+            lastBackup == null -> TodoStrip(stringResource(R.string.home_strip_backup_none), !model.busy) { backupIntro = true }
+            summary.changedSinceBackup -> TodoStrip(stringResource(R.string.home_strip_backup_changed), !model.busy) { backupIntro = true }
         }
         if (summary.items.isEmpty()) {
-            EmptyHome()
+            EmptyHome(enabled = !model.busy, onAdd = { choosingKind = true }, onImport = { askImport = true })
         } else {
-            // Filter chips and the sort switch share one line, as in rival apps.
-            val sortLabel = stringResource(R.string.home_sort_label)
-            Row(verticalAlignment = Alignment.CenterVertically) {
-            Row(Modifier.weight(1f).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                for ((filter, label) in listOf(
-                    HomeFilter.ALL to R.string.home_filter_all,
-                    HomeFilter.FAVORITE to R.string.home_filter_favorite,
-                    HomeFilter.LOGIN to R.string.home_kind_login,
-                    HomeFilter.LIFE to R.string.home_kind_life,
-                    HomeFilter.DEVICE to R.string.home_kind_device,
-                    HomeFilter.NOTE to R.string.home_kind_note,
-                    HomeFilter.CARD to R.string.home_kind_card,
-                    HomeFilter.IDENTITY to R.string.home_kind_identity,
-                    HomeFilter.WIFI to R.string.home_kind_wifi,
-                    // Only the kinds this vault holds, so the row stays short.
-                ).filter { (f, _) -> f == HomeFilter.ALL || f == model.filter || summary.items.any { f.accepts(it) } }) {
-                    FilterChip(
-                        selected = model.filter == filter,
-                        onClick = { model.filter = filter },
-                        label = { Text(stringResource(label), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold) },
-                        modifier = Modifier.heightIn(min = 36.dp),
-                        shape = RoundedCornerShape(50),
-                        colors = FilterChipDefaults.filterChipColors(
-                            containerColor = MaterialTheme.colorScheme.surface,
-                            selectedContainerColor = Brand.AccentDeep,
-                            selectedLabelColor = Color.White,
-                        ),
-                        border = FilterChipDefaults.filterChipBorder(
-                            enabled = true,
-                            selected = model.filter == filter,
-                            borderColor = MaterialTheme.colorScheme.outlineVariant,
-                            selectedBorderColor = Brand.AccentDeep,
-                        ),
-                    )
-                }
-            }
-            TextButton(
-                { model.byName = !model.byName },
-                Modifier.heightIn(min = 44.dp).semantics { onClick(sortLabel) { model.byName = !model.byName; true } },
-                contentPadding = PaddingValues(horizontal = 6.dp),
-            ) {
-                Icon(LineIcons.Swap, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                Spacer(Modifier.width(6.dp))
-                Text(
-                    stringResource(if (model.byName) R.string.home_sort_name else R.string.home_sort_recent),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-            }
             // Favourites stay on top either way; below them, what was used last, or the name order.
             val ordered = if (model.byName) summary.items else summary.items.sortedWith(
                 compareBy<VaultItem>({ !it.favorite }, { -(summary.lastUsed[it.id]?.toEpochMilli() ?: Long.MIN_VALUE + 1) }, { it.title.lowercase() }),
@@ -351,7 +276,7 @@ internal fun HomeScreen(model: AppModel, summary: HomeSummary) {
             if (shown.isEmpty()) {
                 Body(stringResource(R.string.home_no_match))
             } else if (model.byName || model.query.isNotBlank()) {
-                SeriesCard {
+                SeriesCard(title = stringResource(R.string.home_group_all, shown.size), titleEnd = { SortSwitch(model) }) {
                     shown.forEachIndexed { i, item -> ItemRow(model, item, first = i == 0) }
                 }
             } else {
@@ -359,15 +284,15 @@ internal fun HomeScreen(model: AppModel, summary: HomeSummary) {
                 val weekAgo = Instant.now().minusSeconds(7 * 24 * 3600L)
                 val (favorites, others) = shown.partition { it.favorite }
                 val (recent, rest) = others.partition { (summary.lastUsed[it.id] ?: Instant.EPOCH).isAfter(weekAgo) }
-                for ((group, title) in listOf(
+                listOf(
                     favorites to R.string.home_group_favorite,
                     recent to R.string.home_group_recent,
                     rest.sortedBy { it.title.lowercase() } to R.string.home_group_rest,
-                )) {
-                    if (group.isNotEmpty()) {
-                        SeriesCard(title = stringResource(title, group.size)) {
-                            group.forEachIndexed { i, item -> ItemRow(model, item, first = i == 0) }
-                        }
+                ).filter { it.first.isNotEmpty() }.forEachIndexed { at, (group, title) ->
+                    // The order switch belongs to the whole list, so it sits by the first heading only.
+                    SeriesCard(title = stringResource(title, group.size), titleEnd = { if (at == 0) SortSwitch(model) }) {
+                        // The heading over the group already says that these are favourites.
+                        group.forEachIndexed { i, item -> ItemRow(model, item, first = i == 0, star = false) }
                     }
                 }
             }
@@ -416,23 +341,26 @@ internal fun HomeScreen(model: AppModel, summary: HomeSummary) {
             },
             dismissButton = { TextButton({ backupIntro = false }) { Text(stringResource(R.string.action_cancel)) } },
         )
+    } else if (askImport) {
+        ImportIntro(model) { askImport = false }
     } else if (choosingKind) {
         AlertDialog(
             onDismissRequest = { choosingKind = false },
             title = { Text(stringResource(R.string.home_add_title)) },
             text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(Modifier.verticalScroll(rememberScrollState())) {
                     for (kind in ItemKind.entries) {
-                        OutlinedButton(
-                            onClick = {
+                        Row(
+                            Modifier.fillMaxWidth().heightIn(min = 56.dp).clip(CardShape).clickable(role = Role.Button) {
                                 choosingKind = false
                                 model.newItem(kind)
-                            },
-                            modifier = Modifier.fillMaxWidth().heightIn(min = 64.dp),
-                            shape = RoundedCornerShape(12.dp),
+                            }.padding(vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            Column(Modifier.fillMaxWidth()) {
-                                Text(stringResource(kindLabel(kind)), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                            Icon(kindIcon(kind) ?: LineIcons.Key, null, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.primary)
+                            Spacer(Modifier.width(16.dp))
+                            Column(Modifier.weight(1f)) {
+                                Text(stringResource(kindLabel(kind)), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
                                 Text(stringResource(kindHint(kind)), style = MaterialTheme.typography.bodyMedium)
                             }
                         }
@@ -444,33 +372,66 @@ internal fun HomeScreen(model: AppModel, summary: HomeSummary) {
     }
 }
 
+/** The kinds of item this vault holds, as one row of choices under the search box. */
 @Composable
-private fun Labeled(label: String, content: @Composable () -> Unit) {
-    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text(label, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary)
-        content()
+private fun FilterRow(model: AppModel, summary: HomeSummary) {
+    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(end = HeaderEnd), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+        for ((filter, label) in listOf(
+            HomeFilter.ALL to R.string.home_filter_all,
+            HomeFilter.FAVORITE to R.string.home_filter_favorite,
+            HomeFilter.LOGIN to R.string.home_kind_login,
+            HomeFilter.LIFE to R.string.home_kind_life,
+            HomeFilter.DEVICE to R.string.home_kind_device,
+            HomeFilter.NOTE to R.string.home_kind_note,
+            HomeFilter.CARD to R.string.home_kind_card,
+            HomeFilter.IDENTITY to R.string.home_kind_identity,
+            HomeFilter.WIFI to R.string.home_kind_wifi,
+            // Only the kinds this vault holds, so the row stays short.
+        ).filter { (f, _) -> f == HomeFilter.ALL || f == model.filter || summary.items.any { f.accepts(it) } }) {
+            ChoiceChip(stringResource(label), model.filter == filter) { model.filter = filter }
+        }
+    }
+}
+
+/** "By last use" or "by name", at the right end of the first heading. */
+@Composable
+private fun SortSwitch(model: AppModel) {
+    val sortLabel = stringResource(R.string.home_sort_label)
+    Row(
+        Modifier.heightIn(min = 40.dp).clip(RoundedCornerShape(50)).clickable(role = Role.Button, onClickLabel = sortLabel) { model.byName = !model.byName }.padding(horizontal = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(LineIcons.Sort, null, Modifier.size(14.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        Spacer(Modifier.width(4.dp))
+        Text(
+            stringResource(if (model.byName) R.string.home_sort_name else R.string.home_sort_recent),
+            style = MaterialTheme.typography.labelMedium,
+            fontWeight = FontWeight.Medium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
 }
 
 @Composable
 private fun SmallButton(text: String, modifier: Modifier = Modifier, icon: androidx.compose.ui.graphics.vector.ImageVector? = null, onClick: () -> Unit) {
-    // A soft tonal pill: lighter than the outlined boxes, still a clear target for older hands.
+    // A pale pill with blue words: a small action that belongs to the field above it.
     FilledTonalButton(
         onClick,
-        modifier.heightIn(min = 46.dp),
+        modifier.heightIn(min = 40.dp),
         shape = RoundedCornerShape(50),
+        contentPadding = PaddingValues(horizontal = 16.dp),
         colors = ButtonDefaults.filledTonalButtonColors(containerColor = MaterialTheme.colorScheme.primaryContainer, contentColor = MaterialTheme.colorScheme.primary),
     ) {
         if (icon != null) {
             Icon(icon, null, Modifier.size(18.dp))
             Spacer(Modifier.width(6.dp))
         }
-        Text(text, fontWeight = FontWeight.SemiBold)
+        Text(text, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
     }
 }
 
 /**
- * A field of the item as a row of the series card: its name small, the value large, and a hint
+ * A field of the item as a row of the card: its name small and grey, the value in ink, and a hint
  * that tapping copies it. [onCopy] null makes it a plain line (address, notes).
  */
 @Composable
@@ -485,30 +446,30 @@ private fun FieldRow(
 ) {
     val hint = stringResource(R.string.item_tap_to_copy)
     Column {
-        if (!first) HorizontalDivider(Modifier.padding(start = 18.dp), color = MaterialTheme.colorScheme.outlineVariant)
+        if (!first) RowLine(16.dp)
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(
                 Modifier
                     .weight(1f)
-                    .heightIn(min = 64.dp)
+                    .heightIn(min = 62.dp)
                     .then(if (onCopy != null) Modifier.clickable(role = Role.Button, onClickLabel = hint, onClick = onCopy) else Modifier)
                     .semantics(mergeDescendants = true) { if (hidden) contentDescription = "$label, $spokenWhenHidden" }
-                    .padding(horizontal = 18.dp, vertical = 12.dp),
+                    .padding(horizontal = 16.dp, vertical = 10.dp),
                 verticalArrangement = Arrangement.spacedBy(2.dp),
             ) {
-                Text(label, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(label, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Text(
                     if (hidden) "●●●●●●●●" else value,
                     style = MaterialTheme.typography.titleMedium,
-                    fontSize = if (hidden) 15.sp else 18.sp,
+                    fontSize = if (hidden) 11.sp else 15.5.sp,
                     fontFamily = if (hidden || label.isEmpty()) FontFamily.Monospace else null,
                     letterSpacing = if (hidden) 2.sp else 0.sp,
                 )
             }
             trailing()
             if (onCopy != null) {
-                IconButton(onCopy, Modifier.padding(end = 8.dp).size(48.dp)) {
-                    Icon(LineIcons.Copy, hint, Modifier.size(22.dp), tint = MaterialTheme.colorScheme.primary)
+                IconButton(onCopy, Modifier.padding(end = 2.dp).size(48.dp)) {
+                    Icon(LineIcons.Copy, hint, Modifier.size(18.dp), tint = Faint)
                 }
             }
         }
@@ -523,15 +484,15 @@ internal fun ItemViewScreen(model: AppModel, item: VaultItem) {
         item.title,
         busy = model.busy,
         header = {
-            Row(Modifier.padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                Monogram(item, 52.dp)
-                Spacer(Modifier.width(14.dp))
+            Row(Modifier.padding(top = 4.dp).heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
+                Monogram(item, 40.dp)
+                Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
-                    Text(item.title, style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onBackground, modifier = Modifier.semantics { heading() })
+                    Text(item.title, style = MaterialTheme.typography.titleLarge, fontSize = 18.sp, lineHeight = 24.sp, modifier = Modifier.semantics { heading() })
                     Text(stringResource(kindLabel(item.kind)), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 // Editing sits at the top right, away from the copy buttons people use every day.
-                BandAction(stringResource(R.string.item_edit), LineIcons.Pencil, enabled = !model.busy) { model.editItem(item) }
+                HeaderText(stringResource(R.string.item_edit), enabled = !model.busy) { model.editItem(item) }
             }
         },
         bottom = {
@@ -557,8 +518,8 @@ internal fun ItemViewScreen(model: AppModel, item: VaultItem) {
                                     Icon(
                                         if (open) LineIcons.EyeOff else LineIcons.Eye,
                                         stringResource(if (open) R.string.item_hide else R.string.item_show),
-                                        Modifier.size(20.dp),
-                                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        Modifier.size(18.dp),
+                                        tint = Faint,
                                     )
                                 }
                             }
@@ -587,8 +548,8 @@ internal fun ItemViewScreen(model: AppModel, item: VaultItem) {
                             Icon(
                                 if (shown) LineIcons.EyeOff else LineIcons.Eye,
                                 stringResource(if (shown) R.string.item_hide else R.string.item_show),
-                                Modifier.size(22.dp),
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                Modifier.size(18.dp),
+                                tint = Faint,
                             )
                         }
                     }
@@ -619,17 +580,13 @@ internal fun ItemViewScreen(model: AppModel, item: VaultItem) {
             Text(stringResource(R.string.item_history, item.history.size), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         NoticeBox(model)
-        if (item.kind.hasUsername) {
-            TextButton({ model.newItemLike(item) }, Modifier.fillMaxWidth().heightIn(min = 48.dp), enabled = !model.busy) {
-                Icon(LineIcons.Plus, null, Modifier.size(20.dp))
-                Spacer(Modifier.width(8.dp))
-                Text(stringResource(R.string.item_add_account))
+        SeriesCard {
+            if (item.kind.hasUsername) {
+                SeriesRow(LineIcons.Plus, stringResource(R.string.item_add_account), first = true, enabled = !model.busy) { model.newItemLike(item) }
             }
-        }
-        TextButton({ model.setFavorite(item, !item.favorite) }, Modifier.fillMaxWidth().heightIn(min = 48.dp), enabled = !model.busy) {
-            Icon(LineIcons.Star, null, Modifier.size(20.dp))
-            Spacer(Modifier.width(8.dp))
-            Text(stringResource(if (item.favorite) R.string.item_favorite_off else R.string.item_favorite_on))
+            SeriesRow(LineIcons.Star, stringResource(if (item.favorite) R.string.item_favorite_off else R.string.item_favorite_on), first = !item.kind.hasUsername, enabled = !model.busy) {
+                model.setFavorite(item, !item.favorite)
+            }
         }
     }
 }
@@ -660,11 +617,11 @@ private fun TotpCard(model: AppModel, item: VaultItem) {
                 first = true,
                 onCopy = { model.copyText(item, code) },
             ) {
-                Box(Modifier.size(40.dp), contentAlignment = Alignment.Center) {
+                Box(Modifier.size(36.dp), contentAlignment = Alignment.Center) {
                     CircularProgressIndicator(
                         progress = { left / totp.period.toFloat() },
-                        modifier = Modifier.size(32.dp),
-                        strokeWidth = 3.dp,
+                        modifier = Modifier.size(28.dp),
+                        strokeWidth = 2.dp,
                         color = if (left <= 5) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
                         trackColor = MaterialTheme.colorScheme.outlineVariant,
                     )
@@ -758,7 +715,7 @@ internal fun ItemEditScreen(model: AppModel, screen: Screen.ItemEdit) {
             QuietButton(stringResource(R.string.action_cancel), enabled = !model.busy, onClick = back)
         },
     ) {
-        Warning(stringResource(R.string.item_synthetic_warning))
+        Caution(stringResource(R.string.item_backup_first))
         SecretField(stringResource(R.string.item_title), draft.title, FieldKind.PLAIN) {
             draft.title = it
             needTitle = false
@@ -775,8 +732,10 @@ internal fun ItemEditScreen(model: AppModel, screen: Screen.ItemEdit) {
                                 draft.title = name
                                 needTitle = false
                             },
-                            label = { Text(name, style = MaterialTheme.typography.bodyLarge) },
-                            modifier = Modifier.heightIn(min = 48.dp),
+                            label = { Text(name, style = MaterialTheme.typography.bodyMedium) },
+                            shape = RoundedCornerShape(50),
+                            border = null,
+                            colors = SuggestionChipDefaults.suggestionChipColors(containerColor = MaterialTheme.colorScheme.primaryContainer, labelColor = MaterialTheme.colorScheme.primary),
                         )
                     }
                 }
@@ -796,7 +755,7 @@ internal fun ItemEditScreen(model: AppModel, screen: Screen.ItemEdit) {
             ) { draft.password = it }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 SmallButton(stringResource(if (shown) R.string.item_hide else R.string.item_show), Modifier.weight(1f), if (shown) LineIcons.EyeOff else LineIcons.Eye) { shown = !shown }
-                SmallButton(stringResource(R.string.gen_action), Modifier.weight(1f), LineIcons.Sparkle) { generating = true }
+                SmallButton(stringResource(R.string.gen_action), Modifier.weight(1f), LineIcons.Wand) { generating = true }
             }
         }
         if (more) {
@@ -807,13 +766,13 @@ internal fun ItemEditScreen(model: AppModel, screen: Screen.ItemEdit) {
                     badTotp = false
                 }
                 Text(stringResource(R.string.item_totp_key_hint), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                SmallButton(stringResource(R.string.qr_action), Modifier.fillMaxWidth(), LineIcons.Search) { scanning = true }
+                SmallButton(stringResource(R.string.qr_action), Modifier.fillMaxWidth(), LineIcons.Qr) { scanning = true }
                 qrMessage?.let { if (it == R.string.qr_done) Info(stringResource(it)) else Warning(stringResource(it)) }
                 if (badTotp) Warning(stringResource(R.string.item_totp_key_bad))
             }
             SecretField(stringResource(R.string.item_notes), draft.notes, FieldKind.MULTILINE) { draft.notes = it }
         } else {
-            LinkButton("+ " + stringResource(R.string.item_more_fields)) { more = true }
+            QuietButton("+ " + stringResource(R.string.item_more_fields)) { more = true }
         }
         NoticeBox(model)
         // Moving to the trash is kept at the far end of the edit page, never next to copy or edit.
@@ -872,14 +831,19 @@ internal fun TrashScreen(model: AppModel, items: List<VaultItem>) {
         bottom = { QuietButton(stringResource(R.string.action_back), enabled = !model.busy) { model.goHome() } },
     ) {
         Body(stringResource(if (items.isEmpty()) R.string.trash_empty else R.string.trash_body))
-        for (item in items) {
-            Surface(shape = RoundedCornerShape(12.dp), color = MaterialTheme.colorScheme.surfaceVariant, modifier = Modifier.fillMaxWidth()) {
-                Row(Modifier.padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Column(Modifier.weight(1f)) {
-                        Text(item.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                        Text(stringResource(kindLabel(item.kind)), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        if (items.isNotEmpty()) {
+            SeriesCard {
+                items.forEachIndexed { i, item ->
+                    if (i > 0) RowLine(RowTextStart)
+                    Row(Modifier.heightIn(min = 66.dp).padding(start = 14.dp, end = 10.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Monogram(item)
+                        Spacer(Modifier.width(14.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text(item.title, style = MaterialTheme.typography.titleMedium)
+                            Text(stringResource(kindLabel(item.kind)), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                        SmallButton(stringResource(R.string.trash_restore)) { model.restoreFromTrash(item) }
                     }
-                    SmallButton(stringResource(R.string.trash_restore)) { model.restoreFromTrash(item) }
                 }
             }
         }
@@ -887,43 +851,60 @@ internal fun TrashScreen(model: AppModel, items: List<VaultItem>) {
     }
 }
 
-/** Soft tints for the letter circles: the same name always gets the same colour. */
-private val MonogramTints = listOf(
-    Color(0xFFE3EDFF) to Color(0xFF1D4ED8),
-    Color(0xFFDDF4EA) to Color(0xFF0F7A4B),
-    Color(0xFFFFEBD9) to Color(0xFFB4530A),
-    Color(0xFFEDE7FF) to Color(0xFF5B3CC4),
-    Color(0xFFDDF1F7) to Color(0xFF0B6E8A),
-    Color(0xFFFCE4EC) to Color(0xFFB0285A),
-)
+/** A picture for the kinds that are not a site or an app; null means "show the first letter". */
+private fun kindIcon(kind: ItemKind): ImageVector? = when (kind) {
+    ItemKind.LOGIN -> null
+    ItemKind.LIFE -> LineIcons.Door
+    ItemKind.DEVICE -> LineIcons.Phone
+    ItemKind.NOTE -> LineIcons.Note
+    ItemKind.CARD -> LineIcons.Card
+    ItemKind.IDENTITY -> LineIcons.Id
+    ItemKind.WIFI -> LineIcons.Wifi
+}
 
-/** The site's icon or the first letter in a coloured circle: lets the eye find a row before reading it. */
+/**
+ * The site's icon, the kind's icon or the first letter in a small pale circle. One tint for all:
+ * the only colours of the list are the sites' own icons, when they are turned on.
+ */
 @Composable
-internal fun Monogram(item: VaultItem, size: androidx.compose.ui.unit.Dp = 40.dp) {
+internal fun Monogram(item: VaultItem, size: Dp = 28.dp) {
     val domain = if (SiteIcons.enabled.value && item.kind == ItemKind.LOGIN) com.hacknyang.pvm.policy.SiteMatch.domainOf(item) else null
-    androidx.compose.runtime.LaunchedEffect(domain) { SiteIcons.request(domain) }
+    LaunchedEffect(domain) { SiteIcons.request(domain) }
     val icon = domain?.let { SiteIcons.icons[it.lowercase()] }
     if (icon != null) {
-        Box(
-            Modifier.size(size).background(Color.White, CircleShape)
-                .border(1.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape),
-            contentAlignment = Alignment.Center,
-        ) {
-            androidx.compose.foundation.Image(icon, null, Modifier.size(size * 0.6f))
+        Box(Modifier.size(size).background(Color.White, RoundedCornerShape(size * 0.22f)), contentAlignment = Alignment.Center) {
+            Image(icon, null, Modifier.size(size * 0.86f))
         }
         return
     }
-    val letter = item.title.trim().firstOrNull()?.uppercaseChar()?.toString() ?: "?"
-    val (tint, ink) = MonogramTints[Math.floorMod(item.title.trim().lowercase().hashCode(), MonogramTints.size)]
-    Box(Modifier.size(size).background(tint, CircleShape), contentAlignment = Alignment.Center) {
-        Text(letter, color = ink, fontWeight = FontWeight.Bold, fontSize = (size.value * 0.42f).sp)
+    Box(Modifier.size(size).background(MaterialTheme.colorScheme.primaryContainer, CircleShape), contentAlignment = Alignment.Center) {
+        val picture = kindIcon(item.kind)
+        if (picture != null) {
+            Icon(picture, null, Modifier.size(size * 0.57f), tint = MaterialTheme.colorScheme.primary)
+        } else {
+            // Drawn to the circle, not to the reading size: at 200 % letters it would no longer fit.
+            val letter = item.title.trim().firstOrNull()?.uppercaseChar()?.toString() ?: "?"
+            val fit = with(LocalDensity.current) { (size * 0.45f).toSp() }
+            Text(letter, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.SemiBold, fontSize = fit, lineHeight = fit)
+        }
     }
 }
 
-/** No items yet: the cat, one line, and the add button below does the rest. */
+/** No items yet: Volt at his desk, one line, and the two ways to begin. */
 @Composable
-private fun EmptyHome() {
-    Column(Modifier.fillMaxWidth().padding(top = 32.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        Text(stringResource(R.string.home_empty), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
+private fun EmptyHome(enabled: Boolean, onAdd: () -> Unit, onImport: () -> Unit) {
+    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+        MascotScene(Modifier.fillMaxWidth())
+        Spacer(Modifier.height(26.dp))
+        Text(stringResource(R.string.home_empty_title), style = MaterialTheme.typography.titleLarge, fontSize = 18.sp, lineHeight = 24.sp, textAlign = TextAlign.Center)
+        Spacer(Modifier.height(5.dp))
+        Text(stringResource(R.string.home_empty), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
+        Spacer(Modifier.height(20.dp))
+        Button(onAdd, Modifier.heightIn(min = 44.dp), enabled = enabled, shape = RoundedCornerShape(50), contentPadding = PaddingValues(start = 18.dp, end = 22.dp)) {
+            Icon(LineIcons.Plus, null, Modifier.size(18.dp))
+            Spacer(Modifier.width(6.dp))
+            Text(stringResource(R.string.home_empty_add))
+        }
+        TextButton(onImport, Modifier.heightIn(min = 48.dp), enabled = enabled) { Text(stringResource(R.string.import_action)) }
     }
 }

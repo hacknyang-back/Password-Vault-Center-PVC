@@ -24,11 +24,26 @@ class SiteNewsTest {
             SiteNews.Breach("Dropbox", "dropbox.com", Instant.parse("2016-08-31T00:00:00Z")),
             SiteNews.Breach("List", "", Instant.parse("2019-01-01T00:00:00Z")),
         )
-        val found = SiteNews.breached(listOf(adobe, changed, other, card), breaches)
-        assertEquals(listOf(adobe.id), found.map { it.first.id })
+        val found = SiteNews.compare(listOf(adobe, changed, other, card), breaches)
+        assertEquals(listOf(adobe.id), found.unchanged.map { it.first.id })
+        assertEquals(3, found.compared)
         // A password changed after the breach became known is not reported.
         val renewed = adobe.copy(history = listOf(PasswordHistoryEntry("old", Instant.parse("2016-01-01T00:00:00Z"))))
-        assertEquals(0, SiteNews.breached(listOf(renewed), breaches).size)
+        val after = SiteNews.compare(listOf(renewed), breaches)
+        assertEquals(0, after.unchanged.size + after.unknown.size)
+    }
+
+    /** A list moved in today can hold a password from before the breach. Saying "none" would be a guess. */
+    @Test
+    fun anItemMadeAfterTheBreachIsNotCalledSafe() {
+        val breaches = listOf(SiteNews.Breach("Dropbox", "dropbox.com", Instant.parse("2016-08-31T00:00:00Z")))
+        val moved = login("Dropbox", "https://www.dropbox.com", created = Instant.parse("2026-12-01T00:00:00Z"))
+        val noAddress = login("이름만", "")
+        val r = SiteNews.compare(listOf(moved, noAddress), breaches)
+        assertEquals(0, r.unchanged.size)
+        assertEquals(listOf(moved.id), r.unknown.map { it.first.id })
+        // A login without a known site was not compared, and the count says so.
+        assertEquals(1, r.compared)
     }
 
     @Test

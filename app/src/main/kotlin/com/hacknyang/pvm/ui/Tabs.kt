@@ -2,16 +2,13 @@ package com.hacknyang.pvm.ui
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -34,20 +31,20 @@ import com.hacknyang.pvm.R
 enum class Tab { VAULT, MAKE, GUARD, SETTINGS }
 
 /**
- * A slim bar of four tabs. The current tab shows a short pill behind its icon and darker text;
- * the selection is also announced, so colour is never the only signal.
+ * A slim white bar of four tabs, down to the edge of the screen. The current one is blue and
+ * bolder, and the selection is also announced, so colour is never the only signal.
  */
 @Composable
 internal fun TabBar(model: AppModel, current: Tab) {
     Surface(color = MaterialTheme.colorScheme.surface) {
         Column {
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-            Row(Modifier.fillMaxWidth().heightIn(min = 60.dp).padding(horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().navigationBarsPadding().heightIn(min = 56.dp).padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 for ((tab, icon, label) in listOf(
-                    Triple(Tab.VAULT, LineIcons.Box, R.string.tab_vault),
-                    Triple(Tab.MAKE, LineIcons.Sparkle, R.string.tab_make),
+                    Triple(Tab.VAULT, LineIcons.Key, R.string.tab_vault),
+                    Triple(Tab.MAKE, LineIcons.Wand, R.string.tab_make),
                     Triple(Tab.GUARD, LineIcons.Shield, R.string.tab_guard),
-                    Triple(Tab.SETTINGS, LineIcons.Sliders, R.string.tab_settings),
+                    Triple(Tab.SETTINGS, LineIcons.Gear, R.string.tab_settings),
                 )) {
                     TabItem(icon, stringResource(label), tab == current, enabled = !model.busy, modifier = Modifier.weight(1f)) {
                         if (tab != current) {
@@ -72,18 +69,11 @@ private fun TabItem(icon: ImageVector, label: String, selected: Boolean, enabled
         modifier
             .clickable(enabled = enabled, role = Role.Tab, onClick = onClick)
             .semantics { this.selected = selected }
-            .padding(vertical = 6.dp),
+            .padding(vertical = 7.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(2.dp),
+        verticalArrangement = Arrangement.spacedBy(3.dp),
     ) {
-        Surface(
-            shape = RoundedCornerShape(50),
-            color = if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface,
-        ) {
-            Box(Modifier.width(52.dp).height(28.dp), contentAlignment = Alignment.Center) {
-                Icon(icon, null, Modifier.size(20.dp), tint = tint)
-            }
-        }
-        Text(label, fontSize = 12.sp, fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium, color = tint)
+        Icon(icon, null, Modifier.size(22.dp), tint = tint)
+        Text(label, fontSize = 11.5.sp, lineHeight = 16.sp, fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium, color = tint, maxLines = 1)
     }
 }

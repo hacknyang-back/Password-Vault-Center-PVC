@@ -28,9 +28,20 @@ object BreachCheck {
         return 0
     }
 
+    private val LINE = Regex("[0-9A-Fa-f]{35}:[0-9]+")
+
+    /** True for a whole range answer: at least one line, and every line "SUFFIX:COUNT". */
+    fun isRange(body: String): Boolean {
+        val lines = body.lineSequence().map { it.trim() }.filter { it.isNotEmpty() }.toList()
+        return lines.isNotEmpty() && lines.all(LINE::matches)
+    }
+
     /** One request per 5-letter prefix. [fetch] is replaceable for tests. */
     fun check(hashes: Map<String, String>, fetch: (String) -> String = ::fetchRange): Map<String, Int> {
-        val answers = hashes.values.map { it.take(5) }.toSet().associateWith(fetch)
+        val answers = hashes.values.map { it.take(5) }.toSet().associateWith { prefix ->
+            // An empty page or a sign-in page of a public Wi-Fi is no answer, and no answer is not "safe".
+            fetch(prefix).also { if (!isRange(it)) throw IOException("not a range answer") }
+        }
         return hashes.mapValues { (_, hash) -> countIn(answers.getValue(hash.take(5)), hash) }
     }
 
@@ -45,6 +56,7 @@ object BreachCheck {
             connection.setRequestProperty("User-Agent", "Geumgonyang-password-check")
             if (connection.responseCode != 200) throw IOException("HTTP ${connection.responseCode}")
             val bytes = connection.inputStream.use { it.readNBytesCompat(MAX_BODY) }
+            if (bytes.size >= MAX_BODY) throw IOException("answer too long")
             return String(bytes, Charsets.US_ASCII)
         } finally {
             connection.disconnect()

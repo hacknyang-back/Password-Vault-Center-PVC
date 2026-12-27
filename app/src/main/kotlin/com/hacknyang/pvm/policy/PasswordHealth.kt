@@ -58,7 +58,10 @@ object PasswordHealth {
     fun isWeak(password: String): Boolean =
         password.length < 8 || password.lowercase() in COMMON || estimateBits(password) < 40
 
-    /** When the current password was set: when the last one was replaced, or when the item was made. */
+    /**
+     * When the current password was set: when the last one was replaced, or when the item was made.
+     * The second is only the latest it can be: a password typed in or moved here may be much older.
+     */
     fun passwordSetAt(item: VaultItem): Instant = item.history.firstOrNull()?.replacedAt ?: item.createdAt
 
     /** The items whose passwords are checked: accounts, devices and Wi-Fi, not in the trash. */
@@ -72,5 +75,27 @@ object PasswordHealth {
             reused = live.groupBy { it.password }.values.filter { it.size > 1 },
             old = live.filter { Duration.between(passwordSetAt(it), now) > OLD_AFTER },
         )
+    }
+}
+
+/**
+ * The answer of a leak check, kept while the vault stays open. The vault can change meanwhile, so it
+ * is compared with the vault again before it is shown: see [with].
+ */
+class LeakResult private constructor(private val asked: Map<UUID, String>, private val times: Map<UUID, Int>, val found: List<Pair<VaultItem, Int>>, val complete: Boolean) {
+    /** How many passwords were asked about. */
+    val checked: Int get() = asked.size
+
+    /** The same answer for the vault as it is now: only passwords that were asked about count, and [complete] tells whether that is all of them. */
+    fun with(items: List<VaultItem>): LeakResult = of(asked, times, items)
+
+    companion object {
+        fun of(asked: List<VaultItem>, times: Map<UUID, Int>): LeakResult = of(asked.associate { it.id to it.password }, times, asked)
+
+        private fun of(asked: Map<UUID, String>, times: Map<UUID, Int>, items: List<VaultItem>): LeakResult {
+            val now = PasswordHealth.checkedItems(items)
+            val (known, new) = now.partition { asked[it.id] == it.password }
+            return LeakResult(asked, times, known.mapNotNull { item -> times[item.id]?.takeIf { it > 0 }?.let { item to it } }, new.isEmpty())
+        }
     }
 }

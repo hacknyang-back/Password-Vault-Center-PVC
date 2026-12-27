@@ -2,17 +2,18 @@ package com.hacknyang.pvm.ui
 
 import android.content.Context
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -42,9 +43,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.hacknyang.pvm.R
-import com.hacknyang.pvm.policy.PasswordHealth
 import com.hacknyang.pvm.domain.VaultItem
 import com.hacknyang.pvm.keys.KeystoreDeviceKey
+import com.hacknyang.pvm.policy.PasswordHealth
 import org.json.JSONObject
 
 /**
@@ -104,40 +105,22 @@ private enum class Mark(val key: String, val label: Int) {
 private fun markLook(mark: Mark): Pair<ImageVector, Color> = when (mark) {
     Mark.OK -> LineIcons.Check to Brand.Good
     Mark.FAIL -> LineIcons.Alert to MaterialTheme.colorScheme.error
-    Mark.PENDING -> LineIcons.Clock to Brand.Slate
-    Mark.BLOCKED -> LineIcons.Lock to Brand.Slate
-    Mark.RISK -> LineIcons.Alert to Brand.AccentDeep
-    Mark.NA -> LineIcons.Info to Brand.Slate
+    Mark.PENDING -> LineIcons.Clock to MaterialTheme.colorScheme.onSurfaceVariant
+    Mark.BLOCKED -> LineIcons.Lock to MaterialTheme.colorScheme.onSurfaceVariant
+    Mark.RISK -> LineIcons.Alert to MaterialTheme.colorScheme.primary
+    Mark.NA -> LineIcons.Info to MaterialTheme.colorScheme.onSurfaceVariant
 }
 
-/** A section heading on the light page, larger than a card title: the page reads in five parts. */
+/** A section heading on the pale page, larger than a card title: the page reads in parts. */
 @Composable
 private fun SectionTitle(text: String) {
     Text(
         text,
-        fontSize = 17.sp,
-        fontWeight = FontWeight.Bold,
+        style = MaterialTheme.typography.titleMedium,
+        fontWeight = FontWeight.SemiBold,
         color = MaterialTheme.colorScheme.onSurface,
-        modifier = Modifier.padding(start = 4.dp, top = 8.dp).semantics { heading() },
+        modifier = Modifier.padding(start = 4.dp, top = 12.dp).semantics { heading() },
     )
-}
-
-/** One promise: a big icon tile and a short sentence a parent reads in three seconds. */
-@Composable
-private fun PromiseRow(icon: ImageVector, title: String, body: String, first: Boolean) {
-    Column {
-        if (!first) HorizontalDivider(Modifier.padding(start = 58.dp), thickness = 1.dp, color = MaterialTheme.colorScheme.outlineVariant)
-        Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 11.dp), verticalAlignment = Alignment.Top) {
-            Box(Modifier.size(30.dp).background(Brand.AccentMist, RoundedCornerShape(8.dp)), contentAlignment = Alignment.Center) {
-                Icon(icon, null, Modifier.size(18.dp), tint = Brand.AccentDeep)
-            }
-            Spacer(Modifier.width(14.dp))
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
-                Text(title, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
-                Text(body, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-        }
-    }
 }
 
 /**
@@ -145,35 +128,33 @@ private fun PromiseRow(icon: ImageVector, title: String, body: String, first: Bo
  * The chevron turns to show that it opened.
  */
 @Composable
-private fun OpenRow(icon: ImageVector, tint: Color, title: String, line: String?, first: Boolean, more: @Composable () -> Unit) {
+internal fun OpenRow(icon: ImageVector, tint: Color, title: String, line: String?, first: Boolean, more: @Composable () -> Unit) {
     var open by rememberSaveable(title) { mutableStateOf(false) }
     Column {
-        if (!first) HorizontalDivider(Modifier.padding(start = 58.dp), thickness = 1.dp, color = MaterialTheme.colorScheme.outlineVariant)
+        if (!first) RowLine(RowTextStart)
         Row(
-            Modifier.fillMaxWidth().heightIn(min = 52.dp).clickable(role = Role.Button) { open = !open }.padding(horizontal = 14.dp, vertical = 9.dp),
+            Modifier.fillMaxWidth().heightIn(min = 56.dp).clickable(role = Role.Button) { open = !open }.padding(horizontal = 14.dp, vertical = 11.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Box(Modifier.size(30.dp).background(tint.copy(alpha = 0.10f), RoundedCornerShape(8.dp)), contentAlignment = Alignment.Center) {
-                Icon(icon, null, Modifier.size(18.dp), tint = tint)
-            }
+            Box(Modifier.size(28.dp), contentAlignment = Alignment.Center) { Icon(icon, null, Modifier.size(20.dp), tint = tint) }
             Spacer(Modifier.width(14.dp))
             Column(Modifier.weight(1f)) {
                 Text(title, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
                 if (line != null) Text(line, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            Icon(LineIcons.ChevronRight, null, Modifier.size(20.dp).rotate(if (open) 90f else 0f), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            Icon(LineIcons.ChevronRight, null, Modifier.padding(start = 8.dp).size(18.dp).rotate(if (open) 90f else 0f), tint = Faint)
         }
-        if (open) Column(Modifier.padding(start = 58.dp, end = 14.dp, bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) { more() }
+        if (open) Column(Modifier.padding(start = RowTextStart, end = 14.dp, bottom = 14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) { more() }
     }
 }
 
 @Composable
-private fun SmallGrey(text: String) = Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+private fun SmallGrey(text: String) = Text(text, Modifier.padding(horizontal = 4.dp), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
 
 @Composable
 private fun Labeled(label: String, text: String) {
     if (text.isBlank()) return
-    Text(label, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
+    Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurface)
     Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
 }
 
@@ -181,7 +162,7 @@ private fun Labeled(label: String, text: String) {
 @Composable
 private fun CountChip(mark: Mark, count: Int) {
     val (icon, tint) = markLook(mark)
-    Surface(shape = RoundedCornerShape(50), color = tint.copy(alpha = 0.10f)) {
+    Surface(shape = RoundedCornerShape(50), color = MaterialTheme.colorScheme.surface) {
         Row(Modifier.padding(horizontal = 10.dp, vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
             Icon(icon, null, Modifier.size(16.dp), tint = tint)
             Spacer(Modifier.width(6.dp))
@@ -201,13 +182,14 @@ private val techCards = listOf(
     TechCard(LineIcons.EyeOff, R.string.tech_screen_title, R.string.tech_screen_line, R.string.tech_screen_names, "screen_capture_block"),
     TechCard(LineIcons.Copy, R.string.tech_clip_title, R.string.tech_clip_line, R.string.tech_clip_names),
     TechCard(LineIcons.Download, R.string.tech_backup_title, R.string.tech_backup_line, R.string.tech_backup_names),
-    TechCard(LineIcons.Sparkle, R.string.tech_gen_title, R.string.tech_gen_line, R.string.tech_gen_names),
+    TechCard(LineIcons.Wand, R.string.tech_gen_title, R.string.tech_gen_line, R.string.tech_gen_names),
     TechCard(LineIcons.Box, R.string.tech_libs_title, R.string.tech_libs_line, R.string.tech_libs_names),
 )
 
 /**
- * "금고냥은 이렇게 지켜요": what this phone reports now, five plain promises, the techniques, the
- * verification record and the honest limits, in that order (design doc, HackNyang 2026-12-13). A promise
+ * The security tab. First the passwords themselves, one card per problem, as on the watch pages of
+ * other password apps (ADR-027). Below them how the app protects the vault: what this phone reports
+ * now, five plain promises, the techniques, the verification record and the honest limits. A promise
  * that rests on a check is shown only when the shipped record says that check passed.
  */
 @OptIn(ExperimentalLayoutApi::class)
@@ -216,21 +198,32 @@ internal fun GuardScreen(model: AppModel, status: SecurityStatus, record: GuardR
     var showNames by remember { mutableStateOf(false) }
     BackHandler { model.goHome() }
     Page(
-        stringResource(R.string.guard_title),
+        stringResource(R.string.tab_guard),
         busy = model.busy,
+        header = {
+            TitleRow(stringResource(R.string.tab_guard))
+            if (health.checked > 0) {
+                Text(
+                    stringResource(R.string.health_looked, health.checked),
+                    Modifier.padding(bottom = 4.dp),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        },
         bottom = null,
         tabs = { TabBar(model, Tab.GUARD) },
     ) {
-        Text(stringResource(R.string.guard_lead), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 4.dp))
         // 0. The passwords themselves, checked on the phone.
-        SectionTitle(stringResource(R.string.health_title))
         HealthSection(model, health)
 
+        SectionTitle(stringResource(R.string.guard_title))
+        SmallGrey(stringResource(R.string.guard_lead))
+
         // 1. This phone, now.
-        SectionTitle(stringResource(R.string.guard_now_title))
-        SmallGrey(stringResource(R.string.guard_now_body))
         StatusCard(status, showNames)
-        LinkButton(stringResource(if (showNames) R.string.status_detail_hide else R.string.status_detail_show)) { showNames = !showNames }
+        SmallGrey(stringResource(R.string.guard_now_body))
+        QuietButton(stringResource(if (showNames) R.string.status_detail_hide else R.string.status_detail_show)) { showNames = !showNames }
 
         // 2. Promises.
         SectionTitle(stringResource(R.string.guard_promise_title))
@@ -249,7 +242,7 @@ internal fun GuardScreen(model: AppModel, status: SecurityStatus, record: GuardR
             add(Triple(LineIcons.Download, R.string.promise_backup_title, stringResource(R.string.promise_backup_body, apps)))
         }
         SeriesCard {
-            promises.forEachIndexed { i, (icon, title, body) -> PromiseRow(icon, stringResource(title), body, first = i == 0) }
+            promises.forEachIndexed { i, (icon, title, body) -> SeriesRow(icon, stringResource(title), body, first = i == 0) }
         }
 
         // 3. Techniques: plain title, one line, the real names when opened.
@@ -258,7 +251,7 @@ internal fun GuardScreen(model: AppModel, status: SecurityStatus, record: GuardR
         SeriesCard {
             techCards.filter { (it.claim == null || record?.verified(it.claim) == true) && (it.claim != "device_binding_strongbox" || strongbox) }.forEachIndexed { i, card ->
                 OpenRow(card.icon, MaterialTheme.colorScheme.primary, stringResource(card.title), stringResource(card.line), first = i == 0) {
-                    Text(stringResource(card.names), style = MaterialTheme.typography.bodyMedium, color = Brand.Slate)
+                    Text(stringResource(card.names), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
         }
@@ -266,9 +259,9 @@ internal fun GuardScreen(model: AppModel, status: SecurityStatus, record: GuardR
         // 4. The verification record.
         SectionTitle(stringResource(R.string.guard_record_title))
         if (record == null) {
-            Warning(stringResource(R.string.guard_record_missing))
+            Caution(stringResource(R.string.guard_record_missing))
         } else {
-            if (record.version != appVersion) Warning(stringResource(R.string.guard_record_old, record.version))
+            if (record.version != appVersion) Caution(stringResource(R.string.guard_record_old, record.version))
             SmallGrey(stringResource(R.string.guard_record_summary, record.version, record.checkedOn, record.unitTests))
             val counts = record.areas.groupingBy { Mark.of(it.status) }.eachCount()
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -300,11 +293,11 @@ internal fun GuardScreen(model: AppModel, status: SecurityStatus, record: GuardR
             }
         }
         // Not hidden and not small: the record is AI cross-review and automatic tools, not an audit.
-        Text(stringResource(R.string.guard_no_audit), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
+        Text(stringResource(R.string.guard_no_audit), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(horizontal = 4.dp))
 
-        // 5. Honest limits, in a calm grey box.
+        // 5. Honest limits, as plainly as the promises.
         SectionTitle(stringResource(R.string.guard_limits_title))
-        Surface(shape = RoundedCornerShape(12.dp), color = MaterialTheme.colorScheme.surfaceVariant, modifier = Modifier.fillMaxWidth()) {
+        SeriesCard {
             Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 listOf(R.string.limit_digits, R.string.limit_card, R.string.limit_backup, R.string.limit_rooted, R.string.limit_keyboard).forEach {
                     Row {
@@ -323,7 +316,7 @@ internal fun GuardScreen(model: AppModel, status: SecurityStatus, record: GuardR
 @Composable
 private fun StatusCard(status: SecurityStatus, showNames: Boolean) {
     val home = status.home
-    SeriesCard {
+    SeriesCard(title = stringResource(R.string.guard_now_title)) {
         StatusRow(
             status.internet != null,
             stringResource(when (status.internet) { false -> R.string.guard_now_internet_ok; true -> R.string.status_internet_present; null -> R.string.status_internet_unknown }),
@@ -350,157 +343,155 @@ private fun StatusCard(status: SecurityStatus, showNames: Boolean) {
     }
 }
 
-private enum class HealthKind { WEAK, REUSED, OLD }
+/**
+ * One kind of problem: how many, what it is, why it matters, and the items themselves once asked
+ * for. [alarm] turns the card red and is for passwords found in a leak, nothing else.
+ */
+@Composable
+private fun WatchCard(count: Int, title: String, why: String, hint: String?, icon: ImageVector, alarm: Boolean = false, rows: @Composable ColumnScope.() -> Unit) {
+    var open by rememberSaveable(title) { mutableStateOf(false) }
+    val ground = if (alarm) Brand.Danger else MaterialTheme.colorScheme.surface
+    val ink = if (alarm) Color.White else MaterialTheme.colorScheme.onSurface
+    val quiet = if (alarm) Color.White else MaterialTheme.colorScheme.onSurfaceVariant
+    val act = if (alarm) Color.White else MaterialTheme.colorScheme.primary
+    Surface(shape = CardShape, color = ground, modifier = Modifier.fillMaxWidth()) {
+        Column {
+            Row(Modifier.padding(start = 18.dp, end = 18.dp, top = 14.dp, bottom = 13.dp)) {
+                Column(Modifier.weight(1f).semantics(mergeDescendants = true) { heading() }) {
+                    Text("$count", fontSize = 30.sp, lineHeight = 35.sp, fontWeight = FontWeight.Bold, color = ink)
+                    Spacer(Modifier.height(6.dp))
+                    Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = ink)
+                    Text(why, style = MaterialTheme.typography.bodyMedium, color = quiet)
+                }
+                // Drawn large and thin, so pale that it reads as a picture and not as a second signal.
+                Icon(icon, null, Modifier.padding(start = 12.dp).size(44.dp), tint = act.copy(alpha = if (alarm) 0.5f else 0.28f))
+            }
+            HorizontalDivider(color = if (alarm) Color.White.copy(alpha = 0.2f) else MaterialTheme.colorScheme.outlineVariant)
+            Row(
+                Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable(role = Role.Button) { open = !open }.padding(horizontal = 18.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    stringResource(if (open) R.string.health_items_hide else R.string.health_items_show),
+                    style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, color = act,
+                )
+            }
+            if (open) {
+                Column(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface)) {
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    rows()
+                    if (hint != null) {
+                        RowLine(0.dp)
+                        Text(hint, Modifier.padding(horizontal = 18.dp, vertical = 12.dp), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** The items of a watch card; tapping one opens it, where its password can be changed. */
+@Composable
+private fun WatchItem(model: AppModel, item: VaultItem, detail: String?, first: Boolean) {
+    Column {
+        if (!first) RowLine(RowTextStart)
+        Row(
+            Modifier.fillMaxWidth().heightIn(min = 60.dp).clickable(role = Role.Button) { model.openItem(item) }.padding(horizontal = 14.dp, vertical = 9.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Monogram(item)
+            Spacer(Modifier.width(14.dp))
+            Column(Modifier.weight(1f)) {
+                Text(item.title, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
+                if (!detail.isNullOrEmpty()) Text(detail, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            Icon(LineIcons.ChevronRight, null, Modifier.padding(start = 8.dp).size(18.dp), tint = Faint)
+        }
+    }
+}
 
 /**
- * Three counts side by side: weak, reused and old passwords. A count of zero shows a check; tapping
- * a count lists those items, and tapping one opens it to change the password.
+ * The passwords of this vault: a card for each problem found, the worst first, then one card with
+ * what was checked and is fine, then the two checks that use the internet and so wait for a tap.
  */
 @Composable
 private fun HealthSection(model: AppModel, health: PasswordHealth.Report) {
-    var open by rememberSaveable { mutableStateOf<HealthKind?>(null) }
     if (health.checked == 0) {
         SmallGrey(stringResource(R.string.health_none))
         return
     }
-    // One summary line on top, as the watch screens of rival apps: pale green when all is well.
-    run {
-        val issues = health.weak.size + health.reusedCount + health.old.size
-        val dark = androidx.compose.foundation.isSystemInDarkTheme()
-        val ok = issues == 0
-        Surface(
-            shape = RoundedCornerShape(16.dp),
-            color = if (dark) MaterialTheme.colorScheme.surface else if (ok) Brand.GoodMist else Brand.DangerMist.copy(alpha = 0.6f),
-            border = BorderStroke(1.dp, if (ok) Brand.Good.copy(alpha = 0.25f) else Brand.Danger.copy(alpha = 0.18f)),
-            modifier = Modifier.fillMaxWidth(),
-        ) {
-            Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.size(44.dp).background(if (ok) Brand.Good.copy(alpha = 0.16f) else Brand.Danger.copy(alpha = 0.10f), androidx.compose.foundation.shape.CircleShape), contentAlignment = Alignment.Center) {
-                    Icon(if (ok) LineIcons.Shield else LineIcons.Alert, null, Modifier.size(24.dp), tint = if (ok) Brand.Good else Brand.Danger)
-                }
-                Spacer(Modifier.width(14.dp))
-                Column(Modifier.weight(1f)) {
-                    Text(
-                        if (ok) stringResource(R.string.health_summary_ok) else stringResource(R.string.health_summary_bad, issues),
-                        style = MaterialTheme.typography.titleMedium,
-                        color = if (ok) (if (dark) Brand.Good else Brand.GoodInk) else MaterialTheme.colorScheme.error,
-                    )
-                    Text(stringResource(R.string.health_summary_detail, health.checked), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
+    val breach = model.breach
+    val news = model.news
+    val leaked = (breach as? AppModel.Breach.Done)?.result
+    if (leaked != null && leaked.found.isNotEmpty()) {
+        WatchCard(leaked.found.size, stringResource(R.string.breach_card), stringResource(R.string.breach_card_line), stringResource(R.string.breach_found_hint), LineIcons.LockOpen, alarm = true) {
+            leaked.found.forEachIndexed { i, (item, times) -> WatchItem(model, item, stringResource(R.string.breach_times, times), first = i == 0) }
+        }
+    }
+    val compared = (news as? AppModel.News.Done)?.compared
+    if (compared != null && compared.unchanged.isNotEmpty()) {
+        WatchCard(compared.unchanged.size, stringResource(R.string.news_card), stringResource(R.string.news_card_line), stringResource(R.string.news_breached_hint), LineIcons.Globe) {
+            BreachedItems(model, compared.unchanged)
+        }
+    }
+    if (compared != null && compared.unknown.isNotEmpty()) {
+        WatchCard(compared.unknown.size, stringResource(R.string.news_unknown_card), stringResource(R.string.news_unknown_line), stringResource(R.string.news_unknown_hint), LineIcons.Globe) {
+            BreachedItems(model, compared.unknown)
+        }
+    }
+    val local = listOf(
+        LocalCheck(health.reused.flatten(), R.string.health_reused, R.string.health_reused_line, R.string.health_reused_hint, LineIcons.Copy),
+        LocalCheck(health.weak, R.string.health_weak, R.string.health_weak_line, R.string.health_weak_hint, LineIcons.Gauge),
+        LocalCheck(health.old, R.string.health_old, R.string.health_old_line, R.string.health_old_hint, LineIcons.History),
+    )
+    for (check in local) {
+        if (check.items.isEmpty()) continue
+        WatchCard(check.items.size, stringResource(check.title), stringResource(check.why), stringResource(check.hint), check.icon) {
+            check.items.forEachIndexed { i, item -> WatchItem(model, item, item.username, first = i == 0) }
+        }
+    }
+    // Checked and fine: a tick and words, one quiet row each. A check that has not run is not in here.
+    val passed = buildList {
+        if (local.all { it.items.isEmpty() }) add(stringResource(R.string.health_summary_ok) to stringResource(R.string.health_summary_detail))
+        else local.filter { it.items.isEmpty() }.forEach { add(stringResource(it.title) to stringResource(R.string.health_zero)) }
+        if (leaked != null && leaked.found.isEmpty() && leaked.complete) add(stringResource(R.string.breach_card) to stringResource(R.string.breach_none, leaked.checked))
+        if (compared != null && compared.compared > 0 && compared.unchanged.isEmpty() && compared.unknown.isEmpty()) add(stringResource(R.string.news_card) to stringResource(R.string.news_no_breach, compared.compared))
+    }
+    if (passed.isNotEmpty()) {
+        SeriesCard { passed.forEachIndexed { i, (title, line) -> SeriesRow(LineIcons.Check, title, line, first = i == 0, tint = Brand.Good) } }
+    }
+    if (news is AppModel.News.Done && news.canAddCodes.isNotEmpty()) {
+        WatchCard(news.canAddCodes.size, stringResource(R.string.news_codes_card), stringResource(R.string.news_codes_line), stringResource(R.string.news_codes_hint), LineIcons.Shield) {
+            news.canAddCodes.forEachIndexed { i, item -> WatchItem(model, item, item.username, first = i == 0) }
+        }
+    }
+    if (compared != null && compared.compared == 0) SmallGrey(stringResource(R.string.news_nothing_to_compare))
+    if (breach == AppModel.Breach.Failed || news == AppModel.News.Failed) Warning(stringResource(R.string.breach_failed))
+    // Both run only on a tap, and each says exactly what leaves the phone.
+    val askBreach = breach == null || leaked?.complete == false || breach == AppModel.Breach.Failed || breach == AppModel.Breach.Checking
+    val askNews = news == null || news == AppModel.News.Failed || news == AppModel.News.Loading
+    if (askBreach || askNews) {
+        SeriesCard(title = stringResource(R.string.health_online)) {
+            if (askBreach) {
+                val running = breach == AppModel.Breach.Checking
+                SeriesRow(LineIcons.LockOpen, stringResource(R.string.breach_action), stringResource(if (running) R.string.breach_checking else R.string.breach_what_leaves), first = true, enabled = !model.busy && !running, chevron = !running) { model.checkBreaches() }
+            }
+            if (askNews) {
+                val running = news == AppModel.News.Loading
+                SeriesRow(LineIcons.Globe, stringResource(R.string.news_action), stringResource(if (running) R.string.news_loading else R.string.news_what), first = !askBreach, enabled = !model.busy && !running, chevron = !running) { model.loadSiteNews() }
             }
         }
     }
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        for ((kind, count, label) in listOf(
-            Triple(HealthKind.WEAK, health.weak.size, R.string.health_weak),
-            Triple(HealthKind.REUSED, health.reusedCount, R.string.health_reused),
-            Triple(HealthKind.OLD, health.old.size, R.string.health_old),
-        )) {
-            val bad = count > 0
-            val tint = if (bad) Brand.Danger else Brand.Good
-            val dark = androidx.compose.foundation.isSystemInDarkTheme()
-            // Nothing to fix: a pale green card. Something to fix: white with the count in red.
-            Surface(
-                shape = RoundedCornerShape(14.dp),
-                color = if (bad || dark) MaterialTheme.colorScheme.surface else Brand.GoodMist,
-                border = BorderStroke(1.dp, if (open == kind) tint else if (bad || dark) MaterialTheme.colorScheme.outlineVariant else Brand.Good.copy(alpha = 0.25f)),
-                modifier = Modifier.weight(1f).clickable(enabled = bad, role = Role.Button) { open = if (open == kind) null else kind },
-            ) {
-                Column(Modifier.padding(horizontal = 12.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("$count", fontSize = 26.sp, fontWeight = FontWeight.Bold, color = if (bad) tint else if (dark) Brand.Good else Brand.GoodInk)
-                        Spacer(Modifier.weight(1f))
-                        Icon(if (bad) LineIcons.Alert else LineIcons.Check, null, Modifier.size(18.dp), tint = tint)
-                    }
-                    Text(stringResource(label), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-            }
-        }
-    }
-    val list: List<VaultItem> = when (open) {
-        HealthKind.WEAK -> health.weak
-        HealthKind.REUSED -> health.reused.flatten()
-        HealthKind.OLD -> health.old
-        null -> emptyList()
-    }
-    if (list.isNotEmpty()) {
-        SeriesCard {
-            list.forEachIndexed { i, item ->
-                SeriesRow(LineIcons.Key, item.title, item.username.ifEmpty { null }, first = i == 0, chevron = true) { model.openItem(item) }
-            }
-        }
-        SmallGrey(stringResource(when (open) {
-            HealthKind.WEAK -> R.string.health_weak_hint
-            HealthKind.REUSED -> R.string.health_reused_hint
-            else -> R.string.health_old_hint
-        }))
-    } else {
-        SmallGrey(stringResource(R.string.health_body, health.checked))
-    }
-    BreachBlock(model)
-    NewsBlock(model)
+    SmallGrey(stringResource(R.string.health_body))
+    if (news is AppModel.News.Done) SmallGrey(stringResource(R.string.news_sources))
 }
 
-/** Breached sites and sites that offer sign-in codes, from whole public lists compared on the phone. */
 @Composable
-private fun NewsBlock(model: AppModel) {
-    when (val n = model.news) {
-        null -> SeriesCard {
-            SeriesRow(LineIcons.Download, stringResource(R.string.news_action), detail = stringResource(R.string.news_what), first = true, enabled = !model.busy, chevron = true) { model.loadSiteNews() }
-        }
-        AppModel.News.Loading -> SmallGrey(stringResource(R.string.news_loading))
-        AppModel.News.Failed -> {
-            Warning(stringResource(R.string.breach_failed))
-            SeriesCard { SeriesRow(LineIcons.Download, stringResource(R.string.breach_again), first = true, chevron = true) { model.loadSiteNews() } }
-        }
-        is AppModel.News.Done -> {
-            if (n.breached.isEmpty()) {
-                SeriesCard { SeriesRow(LineIcons.Check, stringResource(R.string.news_no_breach), first = true, tint = Brand.Good) }
-            } else {
-                SeriesCard(title = stringResource(R.string.news_breached, n.breached.size)) {
-                    n.breached.forEachIndexed { i, (item, b) ->
-                        val date = java.time.format.DateTimeFormatter.ofPattern("yyyy년 M월").withZone(java.time.ZoneId.systemDefault()).format(b.added)
-                        SeriesRow(LineIcons.Alert, item.title, stringResource(R.string.news_breached_line, b.title, date), first = i == 0, tint = Brand.Danger, chevron = true) { model.openItem(item) }
-                    }
-                }
-                SmallGrey(stringResource(R.string.news_breached_hint))
-            }
-            if (n.canAddCodes.isNotEmpty()) {
-                SeriesCard(title = stringResource(R.string.news_codes, n.canAddCodes.size)) {
-                    n.canAddCodes.forEachIndexed { i, item ->
-                        SeriesRow(LineIcons.Shield, item.title, item.username.ifEmpty { null }, first = i == 0, chevron = true) { model.openItem(item) }
-                    }
-                }
-                SmallGrey(stringResource(R.string.news_codes_hint))
-            }
-            SmallGrey(stringResource(R.string.news_sources))
-        }
+private fun BreachedItems(model: AppModel, items: List<Pair<VaultItem, com.hacknyang.pvm.policy.SiteNews.Breach>>) {
+    items.forEachIndexed { i, (item, b) ->
+        val date = java.time.format.DateTimeFormatter.ofPattern("yyyy년 M월").withZone(java.time.ZoneId.systemDefault()).format(b.added)
+        WatchItem(model, item, stringResource(R.string.news_breached_line, b.title, date), first = i == 0)
     }
 }
 
-/** The leak check: runs only on a tap, and says exactly what leaves the phone. */
-@Composable
-private fun BreachBlock(model: AppModel) {
-    when (val b = model.breach) {
-        null -> SeriesCard {
-            SeriesRow(LineIcons.Shield, stringResource(R.string.breach_action), detail = stringResource(R.string.breach_what_leaves), first = true, enabled = !model.busy, chevron = true) {
-                model.checkBreaches()
-            }
-        }
-        AppModel.Breach.Checking -> SmallGrey(stringResource(R.string.breach_checking))
-        AppModel.Breach.Failed -> {
-            Warning(stringResource(R.string.breach_failed))
-            SeriesCard { SeriesRow(LineIcons.Shield, stringResource(R.string.breach_again), first = true, chevron = true) { model.checkBreaches() } }
-        }
-        is AppModel.Breach.Done -> if (b.found.isEmpty()) {
-            SeriesCard { SeriesRow(LineIcons.Check, stringResource(R.string.breach_none, b.checked), first = true, tint = Brand.Good) }
-        } else {
-            SeriesCard(title = stringResource(R.string.breach_found, b.found.size)) {
-                b.found.forEachIndexed { i, (item, times) ->
-                    SeriesRow(LineIcons.Alert, item.title, stringResource(R.string.breach_times, times), first = i == 0, tint = Brand.Danger, chevron = true) { model.openItem(item) }
-                }
-            }
-            SmallGrey(stringResource(R.string.breach_found_hint))
-        }
-    }
-}
+private class LocalCheck(val items: List<VaultItem>, val title: Int, val why: Int, val hint: Int, val icon: ImageVector)
