@@ -427,10 +427,10 @@ class VaultSessionTest {
         s.saveItem(login("가짜은행", "Synthetic-1"))
         val prepared = s.prepareBackup()
         clock += 7_000
-        s.recordBackupSaved(prepared.attemptId, "금고냥-백업.kdbx", readBackOk = true)
+        s.recordBackupSaved(prepared.attemptId, "볼트-백업.kdbx", readBackOk = true)
         val attempt = s.data().backups.single()
         assertEquals(Instant.ofEpochMilli(clock), attempt.savedAt)
-        assertEquals("금고냥-백업.kdbx", attempt.locationName)
+        assertEquals("볼트-백업.kdbx", attempt.locationName)
         assertEquals(true, attempt.readBackOk)
         assertFalse(s.data().changedSinceBackup)
         assertFalse(File(folder.root, "backup.pending").exists())

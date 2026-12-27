@@ -48,7 +48,7 @@ import java.util.UUID
 import java.util.concurrent.Executors
 import javax.crypto.Cipher
 
-private const val CLIP_LABEL = "금고냥"
+private const val CLIP_LABEL = "볼트"
 private const val CLIP_CLEAR_MS = 30_000L
 
 enum class PasswordPurpose { FIRST, AFTER_RECOVERY, RESTORE, CHANGE }
@@ -735,7 +735,7 @@ class AppModel(app: Application) : AndroidViewModel(app) {
         screen = Screen.Generator
     }
 
-    /** "금고냥은 이렇게 지켜요": the same live status, plus the shipped verification record. */
+    /** "볼트는 이렇게 지켜요": the same live status, plus the shipped verification record. */
     fun openGuard() = work {
         val status = settings().status
         val app = getApplication<Application>()
@@ -1085,7 +1085,7 @@ class AppModel(app: Application) : AndroidViewModel(app) {
         file.writeBytes(prepared.file)
         check(sha256(file.readBytes()) == prepared.sha256) { "temp file differs" }
         backupJob = BackupJob(prepared.attemptId, file, prepared.sha256)
-        val name = "금고냥-백업-" + SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(Date()) + ".kdbx"
+        val name = "볼트-백업-" + SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(Date()) + ".kdbx"
         val ui: () -> Unit = {
             if (saveBackupTo?.invoke(name) != true) backupDestination(null, pickerMissing = true)
         }
@@ -1182,7 +1182,7 @@ class AppModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun startSyncSetup() {
-        if (pickSyncTarget?.invoke("금고냥-자동백업.kdbx") != true) notice = Notice.PICKER_MISSING
+        if (pickSyncTarget?.invoke("볼트-자동백업.kdbx") != true) notice = Notice.PICKER_MISSING
     }
 
     /** The place was picked. It is written at the next lock, because only an open vault can make the file. */

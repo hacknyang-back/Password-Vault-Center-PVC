@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">금고냥</string>
+    <string name="app_name">볼트</string>
 
     <!-- Common -->
     <string name="action_next">다음</string>
@@ -73,7 +73,7 @@
     <string name="card_print_after">인쇄한 종이가 잘 나왔나요? 숫자가 또렷하게 찍혔는지 확인해 주세요. 인쇄가 안 됐으면 손으로 적고 \"다 적었어요\"를 눌러 주세요.</string>
     <string name="card_print_got_it">인쇄한 카드를 받았어요</string>
     <string name="card_print_failed">이 폰에서 인쇄 화면을 열지 못했어요. 손으로 적어 주세요.</string>
-    <string name="card_print_heading">금고냥 복구 카드</string>
+    <string name="card_print_heading">볼트 복구 카드</string>
     <string name="card_print_note">금고 비밀번호를 잊었을 때, 그리고 백업 파일을 열 때 이 숫자가 필요해요. 폰과 따로, 안전한 곳에 보관해 주세요. 사진을 찍지 마세요.</string>
     <string name="card_print_made">만든 날: %1$s</string>
     <string name="card_error_mismatch">입력한 숫자 중 틀린 곳이 있어요. 카드와 한 묶음씩 비교해 주세요.</string>
@@ -246,11 +246,11 @@
     <string name="restore_code_open">백업 열어 보기</string>
     <string name="restore_preview_title">이 백업으로 복구할까요?</string>
     <string name="restore_preview_unknown">알 수 없음</string>
-    <string name="restore_preview_unsupported">이 백업에는 금고냥이 가져오지 못하는 것이 있어요. 복구해도 아래 것들은 들어오지 않아요.</string>
+    <string name="restore_preview_unsupported">이 백업에는 볼트가 가져오지 못하는 것이 있어요. 복구해도 아래 것들은 들어오지 않아요.</string>
     <string name="restore_preview_next">다음 화면에서 이 폰에서 쓸 새 금고 비밀번호를 정해요. 복구 카드는 지금 가진 카드를 그대로 써요.</string>
     <string name="restore_preview_apply">이 백업으로 복구하기</string>
     <string name="restore_error_wrong">백업이 열리지 않아요. 숫자가 이 백업의 복구 카드와 다르거나 파일이 손상됐어요. 카드와 한 묶음씩 비교해 주세요.</string>
-    <string name="restore_error_not_backup">금고냥이 열 수 있는 백업 파일이 아니에요. 다른 파일을 골라 주세요.</string>
+    <string name="restore_error_not_backup">볼트가 열 수 있는 백업 파일이 아니에요. 다른 파일을 골라 주세요.</string>
     <string name="restore_error_too_large">파일이 너무 커서 열지 않았어요.</string>
     <string name="restore_error_read">파일을 읽을 수 없었어요. 다시 골라 주세요.</string>
 
@@ -336,15 +336,15 @@
     <string name="backup_summary_title">백업 파일 내용</string>
     <string name="restore_code_hint">백업 파일은 복구 카드로만 열려요. 카드에 적힌 숫자 44자리를 입력해 주세요.</string>
     <string name="item_add_account">이 사이트에 다른 계정 추가</string>
-    <!-- 금고냥은 이렇게 지켜요 (보안 안내 탭, 설계안 2026-12-13). 검증 기록에 없는 것은 약속하지 않는다. -->
-    <string name="guard_title">금고냥은 이렇게 지켜요</string>
+    <!-- 볼트는 이렇게 지켜요 (보안 안내 탭, 설계안 2026-12-13). 검증 기록에 없는 것은 약속하지 않는다. -->
+    <string name="guard_title">볼트는 이렇게 지켜요</string>
     <string name="guard_entry_line">무엇으로 지키는지, 어디까지 확인했는지</string>
     <string name="guard_lead">무엇으로 지키는지, 그리고 어디까지 확인했는지 숨김없이 보여 드려요.</string>
     <string name="guard_now_title">지금 이 폰의 상태</string>
     <string name="guard_now_body">이 화면을 열 때마다 앱이 폰에서 직접 읽은 값이에요. 읽지 못하면 "확인 못 함"이라고 적어요.</string>
     <string name="guard_now_internet_ok">인터넷: 권한 없음. 이 앱은 밖으로 연결할 수 없어요</string>
     <string name="guard_now_key_unbound">금고 비밀번호 보호: 아직 묶이지 않았어요 · 복구 카드 확인을 마치면 켜져요</string>
-    <string name="guard_promise_title">금고냥의 약속</string>
+    <string name="guard_promise_title">볼트의 약속</string>
     <string name="promise_offline_title">우리 서버가 없어요</string>
     <string name="promise_offline_body">회원가입도, 서버도, 광고도, 추적도 없어요. 금고와 비밀번호는 이 폰 밖으로 보내지 않아요. 인터넷은 유출 확인, 공개 목록 받기, 사이트 아이콘(켤 때만)처럼 직접 누를 때만 써요.</string>
     <string name="promise_locked_title">모든 내용을 잠가서 저장해요</string>
@@ -355,7 +355,7 @@
     <string name="promise_screen_body">캡처와 화면 녹화, 최근 앱 미리보기를 막아요.</string>
     <string name="promise_screen_lock">나가면 바로 잠겨요.</string>
     <string name="promise_backup_title">백업은 세계 표준 형식이에요</string>
-    <string name="promise_backup_body">KeePass 형식이라 금고냥이 없어져도 %1$s 같은 무료 프로그램과 복구 카드로 열 수 있어요.</string>
+    <string name="promise_backup_body">KeePass 형식이라 볼트가 없어져도 %1$s 같은 무료 프로그램과 복구 카드로 열 수 있어요.</string>
     <string name="promise_backup_apps_both">PC의 KeePassXC, 폰의 KeePassDX</string>
     <string name="promise_backup_apps_pc">PC의 KeePassXC</string>
     <string name="guard_tech_title">사용한 기술</string>
@@ -407,10 +407,10 @@
     <string name="guard_fixed_title">찾아서 고친 문제</string>
     <string name="guard_no_audit">이 기록은 AI 교차 검토와 자동 도구 검사 결과예요. 전문 보안 회사의 독립 감사는 아직 받지 않았어요.</string>
     <string name="guard_limits_title">솔직한 한계</string>
-    <string name="limit_digits">숫자 8자리 비밀번호는 1억 가지뿐이에요. 금고냥이 맞혀 보는 속도를 늦추지만, 더 길게 만들수록 안전해요.</string>
+    <string name="limit_digits">숫자 8자리 비밀번호는 1억 가지뿐이에요. 볼트가 맞혀 보는 속도를 늦추지만, 더 길게 만들수록 안전해요.</string>
     <string name="limit_card">복구 카드가 있으면 백업과 이 폰의 금고를 모두 열 수 있어요. 카드는 지갑이 아닌 집에 따로 보관하세요.</string>
     <string name="limit_backup">마지막 백업 뒤에 바꾼 내용은 폰을 잃으면 사라질 수 있어요.</string>
-    <string name="limit_rooted">폰이 해킹(루팅)된 상태라면 금고냥도 완전히 지킬 수 없어요.</string>
+    <string name="limit_rooted">폰이 해킹(루팅)된 상태라면 볼트도 완전히 지킬 수 없어요.</string>
     <string name="limit_keyboard">복사한 내용은 키보드 앱이 따로 기억할 수 있어요.</string>
     <string name="guard_footer">앱 버전 %1$s · 검증 기록 커밋 %2$s</string>
     <string name="home_kind_card">카드</string>
@@ -463,14 +463,14 @@
     <string name="health_weak_hint">짧거나 흔한 비밀번호예요. 항목을 눌러 \'만들기\'로 새 비밀번호를 만들고 사이트에서도 바꿔 주세요.</string>
     <string name="health_reused_hint">한 곳이 털리면 같은 비밀번호를 쓰는 다른 곳도 위험해요. 하나씩 다른 비밀번호로 바꿔 주세요.</string>
     <string name="health_old_hint">오래된 비밀번호는 모르는 사이에 새어 나갔을 수 있어요. 중요한 곳부터 바꿔 주세요.</string>
-    <string name="autofill_offer">금고냥으로 채우기</string>
-    <string name="autofill_title">금고냥으로 채우기</string>
-    <string name="autofill_bio_title">금고냥으로 채우기</string>
+    <string name="autofill_offer">볼트로 채우기</string>
+    <string name="autofill_title">볼트로 채우기</string>
+    <string name="autofill_bio_title">볼트로 채우기</string>
     <string name="autofill_unlock_body">지문이나 금고 비밀번호로 열면 이 화면에 맞는 아이디와 비밀번호를 골라 채울 수 있어요. 채운 뒤 금고는 바로 다시 잠겨요.</string>
     <string name="autofill_wrong_wait">금고 비밀번호가 맞지 않아요. 여러 번 틀려서 %1$s 뒤에 다시 해 볼 수 있어요.</string>
-    <string name="autofill_device_key">이 폰의 보안 키를 쓸 수 없어요. 금고냥 앱을 열고 복구 카드로 열어 주세요.</string>
-    <string name="autofill_damaged">금고 파일을 읽을 수 없어요. 금고냥 앱을 직접 열어 확인해 주세요.</string>
-    <string name="autofill_open_app">여기서는 열 수 없어요. 금고냥 앱을 직접 열어 주세요.</string>
+    <string name="autofill_device_key">이 폰의 보안 키를 쓸 수 없어요. 볼트 앱을 열고 복구 카드로 열어 주세요.</string>
+    <string name="autofill_damaged">금고 파일을 읽을 수 없어요. 볼트 앱을 직접 열어 확인해 주세요.</string>
+    <string name="autofill_open_app">여기서는 열 수 없어요. 볼트 앱을 직접 열어 주세요.</string>
     <string name="autofill_fits">이 사이트에 맞는 항목</string>
     <string name="autofill_likely">맞을 수 있는 항목</string>
     <string name="autofill_app_note">앱은 사이트 주소처럼 확실히 확인할 수 없어요. 직접 설치한 진짜 앱(%1$s)이 맞을 때만 채우세요.</string>
@@ -482,17 +482,17 @@
     <string name="autofill_others">다른 항목</string>
     <string name="autofill_others_warning">저장된 주소가 %1$s 와 달라요. 가짜 사이트가 아닌지 꼭 확인하고 고르세요.</string>
     <string name="autofill_setting_title">자동 채우기</string>
-    <string name="autofill_setting_on">켜져 있어요. 다른 앱 로그인 칸에 \'금고냥으로 채우기\'가 떠요.</string>
-    <string name="autofill_setting_off">꺼져 있어요. 누르면 폰 설정에서 금고냥을 고를 수 있어요.</string>
-    <string name="passkey_title">금고냥 패스키</string>
-    <string name="passkey_bio_title">금고냥 열기</string>
+    <string name="autofill_setting_on">켜져 있어요. 다른 앱 로그인 칸에 \'볼트로 채우기\'가 떠요.</string>
+    <string name="autofill_setting_off">꺼져 있어요. 누르면 폰 설정에서 볼트를 고를 수 있어요.</string>
+    <string name="passkey_title">볼트 패스키</string>
+    <string name="passkey_bio_title">볼트 열기</string>
     <string name="passkey_create_entry">패스키를 금고에 저장해요</string>
-    <string name="passkey_open_action">금고냥 열고 패스키 보기</string>
+    <string name="passkey_open_action">볼트 열고 패스키 보기</string>
     <string name="passkey_unlock_body">지문이나 금고 비밀번호로 열어 주세요. 끝나면 금고는 바로 다시 잠겨요.</string>
     <string name="passkey_save">패스키 저장하기</string>
     <string name="passkey_save_body">%1$s 사이트의 %2$s 계정 패스키를 금고에 저장할까요?</string>
     <string name="passkey_save_note">패스키는 비밀번호 대신 쓰는 열쇠예요. 이 사이트에서만 쓸 수 있고, 금고 백업 파일에도 함께 들어가요.</string>
-    <string name="passkey_refused">이 요청은 받을 수 없어요. 금고냥 패스키는 크롬, 삼성 인터넷 같은 브라우저의 https 사이트에서만 쓸 수 있어요.</string>
+    <string name="passkey_refused">이 요청은 받을 수 없어요. 볼트 패스키는 크롬, 삼성 인터넷 같은 브라우저의 https 사이트에서만 쓸 수 있어요.</string>
     <string name="passkey_exists">이 사이트에는 이 계정의 패스키가 이미 금고에 있어요.</string>
     <string name="passkey_failed">처리하지 못했어요. 사이트에서 다시 시도해 주세요.</string>
     <string name="item_passkey">패스키</string>
@@ -530,13 +530,13 @@
     <string name="news_no_breach">해킹 사고 뒤에 그대로 둔 비밀번호는 없어요</string>
     <string name="news_breached_line">%1$s 사고, %2$s 알려짐</string>
     <string name="news_breached_hint">이 사이트는 해킹 사고가 알려진 뒤에도 비밀번호가 그대로예요. 눌러서 열고 바꿔 주세요.</string>
-    <string name="news_codes_hint">이 사이트들은 인증 앱 코드(OTP)를 지원해요. 사이트에서 2단계 인증을 켜고, 나온 키를 항목 편집의 2단계 인증 키에 넣으면 금고냥이 코드를 보여 줘요.</string>
+    <string name="news_codes_hint">이 사이트들은 인증 앱 코드(OTP)를 지원해요. 사이트에서 2단계 인증을 켜고, 나온 키를 항목 편집의 2단계 인증 키에 넣으면 볼트가 코드를 보여 줘요.</string>
     <string name="news_sources">자료: Have I Been Pwned 공개 사고 목록, 2FA Directory(2factorauth)</string>
     <string name="qr_action">QR 코드 찍어서 넣기</string>
     <string name="qr_title">2단계 인증 QR 코드</string>
     <string name="qr_body">사이트가 보여 주는 2단계 인증 QR 코드를 네모 안에 맞춰 주세요. 화면은 저장하거나 보내지 않아요.</string>
     <string name="qr_asking">QR 코드를 찍으려면 카메라를 써도 되는지 물어볼게요.</string>
-    <string name="qr_no_camera">카메라를 쓸 수 없어요. 폰 설정에서 금고냥의 카메라 권한을 켜거나, 설정 키를 직접 붙여 넣어 주세요.</string>
+    <string name="qr_no_camera">카메라를 쓸 수 없어요. 폰 설정에서 볼트의 카메라 권한을 켜거나, 설정 키를 직접 붙여 넣어 주세요.</string>
     <string name="qr_done">QR 코드에서 2단계 인증 키를 넣었어요. 저장하면 코드가 보여요.</string>
     <string name="qr_not_otp">2단계 인증 QR 코드가 아니에요. 사이트의 2단계 인증 설정 화면에 나온 QR 코드를 찍어 주세요.</string>
     <string name="qr_migration">구글 OTP의 \'계정 내보내기\' QR 코드는 아직 못 읽어요. 사이트에서 나온 QR 코드를 찍어 주세요.</string>
@@ -546,7 +546,7 @@
     <string name="import_found">%1$s 에서 옮길 항목 %2$d개를 찾았어요.</string>
     <string name="import_duplicates">금고나 이 목록에 같은 것이 이미 있는 %1$d개는 건너뛰어요.</string>
     <string name="import_skipped">비밀번호가 없거나 로그인이 아니거나 읽을 수 없는 %1$d줄은 건너뛰어요.</string>
-    <string name="import_odd_keys">2단계 인증 키 %1$d개는 금고냥이 코드로 만들 수 없는 종류예요. 항목 안에 글자 그대로 옮겨 둬요.</string>
+    <string name="import_odd_keys">2단계 인증 키 %1$d개는 볼트가 코드로 만들 수 없는 종류예요. 항목 안에 글자 그대로 옮겨 둬요.</string>
     <string name="import_left_out">이 칸의 내용은 옮기지 않아요: %1$s. 필요한 것이 있으면 CSV 파일을 지우기 전에 따로 옮겨 주세요.</string>
     <string name="import_error_read">고른 CSV 파일을 읽지 못했어요. 파일을 폰에 내려받은 뒤 다시 골라 주세요.</string>
     <string name="import_error_too_large">CSV 파일이 너무 커요(5MB까지). 비밀번호 목록이 맞는지 확인해 주세요.</string>

@@ -19,7 +19,7 @@ import com.hacknyang.pvm.R
 
 /**
  * Android's autofill: when a login form appears in another app or a browser, offers one line,
- * "금고냥으로 채우기". Nothing from the vault is read here and the vault is not opened: tapping the
+ * "볼트로 채우기". Nothing from the vault is read here and the vault is not opened: tapping the
  * line starts [FillActivity], which asks for the fingerprint or the vault password, lets the person
  * pick an item and hands back only that item's id and password. Saving new logins is not offered.
  */

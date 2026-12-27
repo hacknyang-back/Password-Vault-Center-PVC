@@ -367,7 +367,7 @@ object KdbxBackup {
         )
         val meta = Meta(
             generator = GENERATOR,
-            name = "금고냥 백업",
+            name = "볼트 백업",
             recycleBinEnabled = true,
             recycleBinUuid = recycleBinId,
             historyMaxItems = com.hacknyang.pvm.domain.VaultData.MAX_HISTORY,
@@ -377,7 +377,7 @@ object KdbxBackup {
                 KEY_CREATED_AT to CustomDataValue(now.toString()),
             ),
         )
-        val root = Group(uuid = UUID.randomUUID(), name = "금고냥", groups = kindGroups + recycleBin)
+        val root = Group(uuid = UUID.randomUUID(), name = "볼트", groups = kindGroups + recycleBin)
         val header = DatabaseHeader.Ver4x.create(random).copy(
             version = FormatVersion(4, 0),
             cipherId = BaseCiphers.Aes.uuid,

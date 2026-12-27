@@ -24,7 +24,7 @@ import java.util.concurrent.atomic.AtomicInteger
 
 /**
  * Android's passkey provider (Android 14 and later). Like the autofill service it never opens the
- * vault: it only offers "save to 금고냥" and "open 금고냥" lines. Everything else happens in
+ * vault: it only offers "save to 볼트" and "open 볼트" lines. Everything else happens in
  * [PasskeyActivity] after the fingerprint or the vault password.
  */
 @RequiresApi(34)

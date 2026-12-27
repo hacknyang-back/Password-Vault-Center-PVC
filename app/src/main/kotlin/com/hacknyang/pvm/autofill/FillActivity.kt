@@ -51,7 +51,7 @@ import java.util.concurrent.Executors
 import javax.crypto.Cipher
 
 /**
- * Opened by Android when the person taps "금고냥으로 채우기" in another app's login form. Opens the
+ * Opened by Android when the person taps "볼트로 채우기" in another app's login form. Opens the
  * vault with the fingerprint or the vault password, shows the items that fit the site first, and
  * returns the picked item's id and password to that form only. The vault is locked again as soon
  * as this screen closes or goes to the background. Nothing is written to the vault here.

@@ -6,7 +6,7 @@
         <activity
             android:name=".techcheck.TechCheckActivity"
             android:exported="true"
-            android:label="금고냥 기술 검증"
+            android:label="볼트 기술 검증"
             android:theme="@android:style/Theme.Material.Light.NoActionBar">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />

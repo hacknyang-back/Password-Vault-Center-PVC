@@ -419,7 +419,7 @@ class TechCheckActivity : FragmentActivity() {
         say("[backup] created and verified in ${(System.nanoTime() - start) / 1_000_000} ms, ${bytes.size} bytes, sha256 ${sha.take(16)}…")
         // From here on only encrypted bytes are handled; the vault could lock without breaking this.
         unlocked = null
-        val name = "금고냥-백업-" + java.text.SimpleDateFormat("yyyyMMdd-HHmmss", java.util.Locale.US).format(java.util.Date()) + ".kdbx"
+        val name = "볼트-백업-" + java.text.SimpleDateFormat("yyyyMMdd-HHmmss", java.util.Locale.US).format(java.util.Date()) + ".kdbx"
         runOnUiThread {
             @Suppress("DEPRECATION")
             startActivityForResult(
