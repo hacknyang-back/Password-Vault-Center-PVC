@@ -1,39 +1,39 @@
 package com.hacknyang.pvm.ui
 
-import com.hacknyang.pvm.domain.ItemTemplates
-import com.hacknyang.pvm.domain.ItemField
-import androidx.compose.runtime.mutableStateListOf
 import android.app.Application
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.net.Uri
 import android.os.Build
-import android.provider.OpenableColumns
-import android.os.PersistableBundle
 import android.os.Handler
 import android.os.Looper
+import android.os.PersistableBundle
 import android.os.SystemClock
+import android.provider.OpenableColumns
 import androidx.biometric.BiometricManager
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
 import com.hacknyang.pvm.backup.BackupFormatException
 import com.hacknyang.pvm.backup.KdbxBackup
 import com.hacknyang.pvm.domain.BackupAttempt
+import com.hacknyang.pvm.domain.ItemField
 import com.hacknyang.pvm.domain.ItemKind
+import com.hacknyang.pvm.domain.ItemTemplates
 import com.hacknyang.pvm.domain.VaultItem
 import com.hacknyang.pvm.keys.KeystoreBioKey
 import com.hacknyang.pvm.keys.KeystoreDeviceKey
-import com.hacknyang.pvm.session.PasswordChange
 import com.hacknyang.pvm.keys.KeystoreKeyring
+import com.hacknyang.pvm.policy.PasswordHealth
 import com.hacknyang.pvm.policy.RecoveryCode
 import com.hacknyang.pvm.session.CardResult
 import com.hacknyang.pvm.session.FailureReport
+import com.hacknyang.pvm.session.PasswordChange
 import com.hacknyang.pvm.session.Startup
 import com.hacknyang.pvm.session.UnlockResult
 import com.hacknyang.pvm.session.VaultSession
-import com.hacknyang.pvm.policy.PasswordHealth
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.IOException
@@ -169,6 +169,9 @@ sealed interface Screen {
         val draft = ItemDraft(original, kind)
     }
     class Trash(val items: List<VaultItem>) : Screen
+
+    /** The licences of the parts in this app, as shipped in assets/THIRD-PARTY.txt. */
+    class Licenses(val text: String) : Screen
 
     /** A backup file was picked; the card that opens it is typed here. */
     class RestoreCode(val fileName: String, val mode: RestoreMode) : Screen {
@@ -697,6 +700,12 @@ class AppModel(app: Application) : AndroidViewModel(app) {
         private set
 
     fun openSettings() = work { show(settings()) }
+
+    /** "열린 소스 라이선스": the text file that ships with the app, unchanged. */
+    fun openLicenses() = work {
+        val text = getApplication<Application>().assets.open("THIRD-PARTY.txt").bufferedReader(Charsets.UTF_8).use { it.readText() }
+        show(Screen.Licenses(text))
+    }
 
     fun openGenerator() {
         copied = null

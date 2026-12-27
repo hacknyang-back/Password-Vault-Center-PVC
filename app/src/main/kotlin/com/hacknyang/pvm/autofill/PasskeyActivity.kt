@@ -3,31 +3,21 @@ package com.hacknyang.pvm.autofill
 import android.app.Activity
 import android.content.Intent
 import android.os.Build
-import androidx.annotation.RequiresApi
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.view.WindowManager
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
+import androidx.annotation.RequiresApi
 import androidx.biometric.BiometricManager
 import androidx.biometric.BiometricPrompt
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.width
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.credentials.CreatePublicKeyCredentialRequest
 import androidx.credentials.CreatePublicKeyCredentialResponse
@@ -52,20 +42,21 @@ import com.hacknyang.pvm.policy.WebAuthn
 import com.hacknyang.pvm.session.Startup
 import com.hacknyang.pvm.session.UnlockResult
 import com.hacknyang.pvm.session.VaultSession
+import com.hacknyang.pvm.ui.AskedByHeader
 import com.hacknyang.pvm.ui.BigButton
 import com.hacknyang.pvm.ui.Body
-import com.hacknyang.pvm.ui.Mascot
+import com.hacknyang.pvm.ui.LineIcons
 import com.hacknyang.pvm.ui.Page
 import com.hacknyang.pvm.ui.PinPad
 import com.hacknyang.pvm.ui.PvmTheme
 import com.hacknyang.pvm.ui.QuietButton
 import com.hacknyang.pvm.ui.Warning
-import org.json.JSONObject
 import java.io.File
 import java.time.Instant
 import java.util.UUID
 import java.util.concurrent.Executors
 import javax.crypto.Cipher
+import org.json.JSONObject
 
 /**
  * Passkey screens opened by Android's passkey sheet: saving a new passkey, opening the vault to
@@ -385,20 +376,11 @@ class PasskeyActivity : FragmentActivity() {
         Page(
             stringResource(R.string.passkey_title),
             busy = busy,
-            header = {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Mascot(40.dp)
-                    Spacer(Modifier.width(10.dp))
-                    Column {
-                        Text(stringResource(R.string.passkey_title), style = MaterialTheme.typography.titleLarge, color = Color.White)
-                        if (where.isNotEmpty()) Text(where, style = MaterialTheme.typography.bodyMedium, color = Color.White.copy(alpha = 0.72f))
-                    }
-                }
-            },
+            header = { AskedByHeader(stringResource(R.string.passkey_title), where) },
             bottom = {
                 when (val s = state) {
                     is State.Locked -> {
-                        if (s.bioCipher != null) BigButton(stringResource(R.string.lock_bio), enabled = !busy) { askFingerprint(s.bioCipher) }
+                        if (s.bioCipher != null) BigButton(stringResource(R.string.lock_bio), enabled = !busy, icon = LineIcons.Fingerprint) { askFingerprint(s.bioCipher) }
                         PinPad(resetKey = wrong, enabled = !busy, actionLabel = stringResource(R.string.lock_password_open), minLength = 1) { unlockWithPassword(it) }
                     }
                     is State.Confirm -> {

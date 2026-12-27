@@ -1,8 +1,5 @@
 package com.hacknyang.pvm.ui
 
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.withStyle
-import androidx.compose.ui.text.buildAnnotatedString
 import android.os.SystemClock
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
@@ -10,45 +7,40 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.hacknyang.pvm.domain.ItemKind
+import com.hacknyang.pvm.R
 import com.hacknyang.pvm.policy.PasswordRejection
 import com.hacknyang.pvm.policy.VaultPasswordPolicy
-import com.hacknyang.pvm.R
 import java.text.DateFormat
 import java.util.Date
 import kotlinx.coroutines.delay
@@ -80,6 +72,7 @@ fun App(model: AppModel) {
         is Screen.ItemView -> ItemViewScreen(model, screen.item)
         is Screen.ItemEdit -> ItemEditScreen(model, screen)
         is Screen.Trash -> TrashScreen(model, screen.items)
+        is Screen.Licenses -> LicensesScreen(model, screen.text)
         is Screen.RestoreCode -> RestoreCodeScreen(model, screen)
         is Screen.RestorePreview -> RestorePreviewScreen(model, screen)
         is Screen.PracticeResult -> PracticeResultScreen(model, screen.summary)
@@ -141,21 +134,45 @@ internal fun NoticeBox(model: AppModel) {
 
 @Composable
 private fun WelcomeScreen(model: AppModel) {
-    Page(
-        stringResource(R.string.welcome_title),
+    // The first page only says what this is. What to get ready comes on the next one, before anything is asked.
+    var preparing by rememberSaveable { mutableStateOf(false) }
+    if (preparing) {
+        PrepareScreen(model) { preparing = false }
+        return
+    }
+    HeroPage(
         busy = model.busy,
-        header = { HeroHeader(stringResource(R.string.welcome_title), null) },
-        bottom = {
-            BigButton(stringResource(R.string.welcome_start), enabled = !model.busy) { model.beginOnboarding() }
-            LinkButton(stringResource(R.string.restore_action), enabled = !model.busy) { model.startRestore() }
+        sheet = {
+            BigButton(stringResource(R.string.welcome_start), enabled = !model.busy) { preparing = true }
+            QuietButton(stringResource(R.string.restore_action), enabled = !model.busy) { model.startRestore() }
         },
     ) {
-        SeriesCard {
-            SeriesRow(LineIcons.Lock, stringResource(R.string.welcome_row_vault), stringResource(R.string.welcome_row_vault_detail), first = true)
-            SeriesRow(LineIcons.Shield, stringResource(R.string.welcome_row_offline), stringResource(R.string.welcome_row_offline_detail), tint = Brand.Good)
+        MascotScene(Modifier.fillMaxWidth())
+        Spacer(Modifier.height(28.dp))
+        Text(stringResource(R.string.welcome_title), style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center, modifier = Modifier.semantics { heading() })
+        Spacer(Modifier.height(7.dp))
+        Text(stringResource(R.string.welcome_body), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
+        if (model.notice != null) {
+            Spacer(Modifier.height(16.dp))
+            NoticeBox(model)
         }
+    }
+}
+
+/** What to have at hand before the four steps begin: the three things to make, and paper and a pen. */
+@Composable
+private fun PrepareScreen(model: AppModel, onBack: () -> Unit) {
+    BackHandler { if (!model.busy) onBack() }
+    Page(
+        stringResource(R.string.welcome_prepare),
+        busy = model.busy,
+        bottom = {
+            BigButton(stringResource(R.string.welcome_ready), enabled = !model.busy) { model.beginOnboarding() }
+            LinkButton(stringResource(R.string.action_back), enabled = !model.busy, onClick = onBack)
+        },
+    ) {
         // The three steps really are a sequence, so they are numbered.
-        SeriesCard(title = stringResource(R.string.welcome_prepare)) {
+        SeriesCard {
             StepRow(1, stringResource(R.string.welcome_row_password), stringResource(R.string.welcome_row_password_detail), first = true)
             StepRow(2, stringResource(R.string.welcome_row_card), stringResource(R.string.welcome_row_card_detail))
             StepRow(3, stringResource(R.string.welcome_row_bio), stringResource(R.string.welcome_row_bio_detail))
@@ -430,8 +447,8 @@ private fun BioOfferScreen(model: AppModel, reason: BioReason) {
             else -> Unit
         }
         Box(Modifier.fillMaxWidth().padding(vertical = 12.dp), contentAlignment = Alignment.Center) {
-            Box(Modifier.size(112.dp).background(Brand.AccentMist, CircleShape), contentAlignment = Alignment.Center) {
-                Icon(LineIcons.Fingerprint, null, Modifier.size(60.dp), tint = Brand.AccentDeep)
+            Box(Modifier.size(88.dp).background(MaterialTheme.colorScheme.primaryContainer, CircleShape), contentAlignment = Alignment.Center) {
+                Icon(LineIcons.Fingerprint, null, Modifier.size(44.dp), tint = MaterialTheme.colorScheme.primary)
             }
         }
         Text(stringResource(R.string.bio_offer_body), style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
@@ -455,18 +472,16 @@ private fun FinishScreen(model: AppModel) {
 
 private const val SETUP_STEPS = 4
 
-/** The header of a first-run page: which step of four, as text and as a bar, then the title. */
+/** The header of a first-run page: the title, and which step of four as a bar and as words. */
 @Composable
 private fun SetupHeader(title: String, step: Int) {
-    Text(stringResource(R.string.setup_step, step, SETUP_STEPS), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
-    Spacer(Modifier.height(8.dp))
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+    TitleRow(title)
+    Row(Modifier.fillMaxWidth().padding(end = HeaderEnd, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         for (i in 1..SETUP_STEPS) {
-            Box(Modifier.weight(1f).height(5.dp).background(if (i <= step) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(50)))
+            Box(Modifier.weight(1f).height(4.dp).background(if (i <= step) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(50)))
         }
+        Text(stringResource(R.string.setup_step, step, SETUP_STEPS), Modifier.padding(start = 6.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
-    Spacer(Modifier.height(16.dp))
-    Text(title, style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.onBackground, modifier = Modifier.semantics { heading() })
 }
 
 /** A step header only while the first run is going on; the same pages opened later from settings keep the plain title. */
@@ -478,10 +493,10 @@ private fun setupHeader(model: AppModel, title: String, step: Int): (@Composable
 @Composable
 private fun StepRow(number: Int, title: String, detail: String, first: Boolean = false) {
     Column {
-        if (!first) HorizontalDivider(Modifier.padding(start = 68.dp), color = MaterialTheme.colorScheme.outlineVariant)
-        Row(Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(horizontal = 18.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(36.dp).background(MaterialTheme.colorScheme.primaryContainer, CircleShape), contentAlignment = Alignment.Center) {
-                Text("$number", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.ExtraBold, fontSize = 17.sp)
+        if (!first) RowLine(RowTextStart)
+        Row(Modifier.fillMaxWidth().heightIn(min = 62.dp).padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(28.dp).background(MaterialTheme.colorScheme.primaryContainer, CircleShape), contentAlignment = Alignment.Center) {
+                Text("$number", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelMedium)
             }
             Spacer(Modifier.width(14.dp))
             Column(Modifier.weight(1f)) {
@@ -492,15 +507,11 @@ private fun StepRow(number: Int, title: String, detail: String, first: Boolean =
     }
 }
 
-/** A large tick for a step that has just succeeded. */
+/** The tick for a step that has just succeeded. */
 @Composable
 private fun DoneBadge() {
     Box(Modifier.fillMaxWidth().padding(top = 16.dp, bottom = 4.dp), contentAlignment = Alignment.Center) {
-        Box(Modifier.size(104.dp).background(Brand.GoodMist, CircleShape), contentAlignment = Alignment.Center) {
-            Box(Modifier.size(72.dp).background(Brand.Good, CircleShape), contentAlignment = Alignment.Center) {
-                Icon(LineIcons.Check, null, Modifier.size(40.dp), tint = Color.White)
-            }
-        }
+        Icon(LineIcons.Check, null, Modifier.size(64.dp), tint = Brand.Good)
     }
 }
 
@@ -511,7 +522,7 @@ private fun KeyCard() {
         SeriesRow(LineIcons.Fingerprint, stringResource(R.string.key_row_bio), first = true)
         SeriesRow(LineIcons.Key, stringResource(R.string.key_row_password))
         SeriesRow(LineIcons.Card, stringResource(R.string.key_row_card))
-        SeriesRow(LineIcons.Download, stringResource(R.string.key_row_backup), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        SeriesRow(LineIcons.Download, stringResource(R.string.key_row_backup))
     }
 }
 
@@ -545,13 +556,11 @@ private fun LockedScreen(model: AppModel, screen: Screen.Locked) {
     LaunchedEffect(screen) {
         if (screen.bioReady && model.takeBioAutoPrompt()) model.unlockWithBio()
     }
-    Page(
-        stringResource(R.string.lock_title),
+    HeroPage(
         busy = model.busy,
-        header = { HeroHeader(stringResource(R.string.lock_title), stringResource(R.string.lock_subtitle)) },
-        bottom = {
-            if (screen.bioReady) BigButton(stringResource(R.string.lock_bio), enabled = !model.busy) { model.unlockWithBio() }
+        sheet = {
             if (screen.bioReady) {
+                BigButton(stringResource(R.string.lock_bio), enabled = !model.busy, icon = LineIcons.Fingerprint) { model.unlockWithBio() }
                 QuietButton(stringResource(R.string.lock_password), enabled = !model.busy) { model.openPasswordEntry() }
             } else {
                 BigButton(stringResource(R.string.lock_password), enabled = !model.busy) { model.openPasswordEntry() }
@@ -559,28 +568,17 @@ private fun LockedScreen(model: AppModel, screen: Screen.Locked) {
             LinkButton(stringResource(R.string.lock_forgot), enabled = !model.busy) { model.openRecoveryEntry() }
         },
     ) {
-        if (wait > 0) WaitBox(wait)
-        NoticeBox(model)
-    }
-}
-
-/** The product line of the series, then the page title in large type: welcome and lock screens. */
-@Composable
-private fun HeroHeader(title: String, subtitle: String?) {
-    // The one place the cat stands large: welcome and lock. Centred, on the light page.
-    Column(Modifier.fillMaxWidth().padding(top = 28.dp, bottom = 12.dp, end = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        Mascot(84.dp)
-        Spacer(Modifier.height(14.dp))
-        Text(
-            buildAnnotatedString {
-                append("HackNyang ")
-                withStyle(SpanStyle(color = Brand.Mark)) { append("PVC") }
-            },
-            style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+        Mascot(132.dp)
+        Spacer(Modifier.height(20.dp))
+        Text(stringResource(R.string.lock_title), style = MaterialTheme.typography.headlineSmall, fontSize = 24.sp, lineHeight = 30.sp, modifier = Modifier.semantics { heading() })
         Spacer(Modifier.height(4.dp))
-        Text(title, style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.onBackground, textAlign = TextAlign.Center, modifier = Modifier.semantics { heading() })
-        if (subtitle != null) Text(subtitle, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
+        Text(stringResource(R.string.lock_subtitle), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        if (wait > 0 || model.notice != null) {
+            Column(Modifier.padding(top = 20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                if (wait > 0) WaitBox(wait)
+                NoticeBox(model)
+            }
+        }
     }
 }
 

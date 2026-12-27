@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 금고냥: HackNyang's own mascot picture (2026-12-13) on the same navy as the icon background. -->
-<inset xmlns:android="http://schemas.android.com/apk/res/android"
-    android:drawable="@drawable/mascot"
-    android:inset="22dp" />
+<!-- Volt in his corner of the office, HackNyang's own picture. It fills the whole icon: the phone cuts the shape. -->
+<bitmap xmlns:android="http://schemas.android.com/apk/res/android"
+    android:src="@drawable/volt_icon"
+    android:gravity="fill" />

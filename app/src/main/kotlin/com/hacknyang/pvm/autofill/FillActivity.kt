@@ -15,23 +15,12 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.biometric.BiometricManager
 import androidx.biometric.BiometricPrompt
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.width
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.core.content.IntentCompat
 import androidx.fragment.app.FragmentActivity
@@ -44,10 +33,10 @@ import com.hacknyang.pvm.policy.SiteMatch
 import com.hacknyang.pvm.session.Startup
 import com.hacknyang.pvm.session.UnlockResult
 import com.hacknyang.pvm.session.VaultSession
+import com.hacknyang.pvm.ui.AskedByHeader
 import com.hacknyang.pvm.ui.BigButton
 import com.hacknyang.pvm.ui.Body
 import com.hacknyang.pvm.ui.LineIcons
-import com.hacknyang.pvm.ui.Mascot
 import com.hacknyang.pvm.ui.Page
 import com.hacknyang.pvm.ui.PinPad
 import com.hacknyang.pvm.ui.PvmTheme
@@ -208,20 +197,11 @@ class FillActivity : FragmentActivity() {
         Page(
             stringResource(R.string.autofill_title),
             busy = busy,
-            header = {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Mascot(40.dp)
-                    Spacer(Modifier.width(10.dp))
-                    Column {
-                        Text(stringResource(R.string.autofill_title), style = MaterialTheme.typography.titleLarge, color = Color.White)
-                        Text(where, style = MaterialTheme.typography.bodyMedium, color = Color.White.copy(alpha = 0.72f))
-                    }
-                }
-            },
+            header = { AskedByHeader(stringResource(R.string.autofill_title), where) },
             bottom = {
                 when (val s = state) {
                     is State.Locked -> {
-                        if (s.bioCipher != null) BigButton(stringResource(R.string.lock_bio), enabled = !busy) { askFingerprint(s.bioCipher) }
+                        if (s.bioCipher != null) BigButton(stringResource(R.string.lock_bio), enabled = !busy, icon = LineIcons.Fingerprint) { askFingerprint(s.bioCipher) }
                         PinPad(resetKey = wrong, enabled = !busy, actionLabel = stringResource(R.string.lock_password_open), minLength = 1) { unlockWithPassword(it) }
                     }
                     else -> QuietButton(stringResource(R.string.action_cancel)) { finish() }

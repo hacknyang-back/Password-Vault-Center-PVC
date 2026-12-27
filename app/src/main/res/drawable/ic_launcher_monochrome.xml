@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- For themed icons, which use one colour: a plain padlock, since a photo-like picture would become a solid square. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:pathData="M43,50v-9a11,11 0 0 1 22,0v9"
+        android:strokeColor="#FF000000"
+        android:strokeLineCap="round"
+        android:strokeWidth="5" />
+    <path
+        android:fillColor="#FF000000"
+        android:fillType="evenOdd"
+        android:pathData="M39,48h30a5,5 0 0 1 5,5v18a5,5 0 0 1 -5,5h-30a5,5 0 0 1 -5,-5v-18a5,5 0 0 1 5,-5zM54,57a4,4 0 0 0 -2,7.46v4.54h4v-4.54a4,4 0 0 0 -2,-7.46z" />
+</vector>

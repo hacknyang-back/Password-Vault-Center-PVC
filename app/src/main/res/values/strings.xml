@@ -19,12 +19,11 @@
     <string name="keypad_entered_count">%1$d자리 입력됨</string>
 
     <!-- Welcome -->
-    <string name="welcome_title">금고냥에 오신 것을 환영해요</string>
-    <string name="welcome_body_1">비밀번호를 이 폰 안의 금고에 잠가서 보관하는 앱이에요.</string>
-    <string name="welcome_body_2">우리 서버가 없어요. 회원가입도, 광고도 없어요.</string>
-    <string name="welcome_body_3">시작하려면 세 가지를 준비해요.\n1. 금고 비밀번호 정하기\n2. 종이에 복구 카드 적기\n3. 지문으로 열기 켜기 (선택)</string>
-    <string name="welcome_paper">종이와 펜을 준비해 주세요. 5분쯤 걸려요.</string>
+    <string name="welcome_title">비밀번호는 이 폰 안에만</string>
+    <string name="welcome_body">우리 서버도, 회원가입도, 광고도 없어요.\n준비하는 데 5분쯤 걸려요.</string>
+    <string name="welcome_paper">종이와 펜을 준비해 주세요. 복구 카드를 직접 적어야 해요.</string>
     <string name="welcome_start">시작하기</string>
+    <string name="welcome_ready">준비됐어요</string>
 
     <!-- Vault password -->
     <string name="password_new_title">금고 비밀번호 정하기</string>
@@ -105,11 +104,11 @@
     <string name="finish_go">금고로 가기</string>
 
     <!-- Lock screen -->
-    <string name="lock_title">내 비밀번호 금고</string>
-    <string name="lock_subtitle">금고가 잠겨 있어요</string>
+    <string name="lock_title">볼트</string>
+    <string name="lock_subtitle">잠겨 있어요</string>
     <string name="lock_bio">지문으로 열기</string>
     <string name="lock_password">금고 비밀번호로 열기</string>
-    <string name="lock_forgot">비밀번호를 잊었어요 (복구 카드로 열기)</string>
+    <string name="lock_forgot">비밀번호를 잊었어요</string>
     <string name="lock_password_title">금고 비밀번호</string>
     <string name="lock_password_open">열기</string>
     <string name="lock_wrong">금고 비밀번호가 맞지 않아요. (연속 %1$d번째)</string>
@@ -129,7 +128,7 @@
     <string name="damaged_body">금고 파일이 손상된 것 같아요. 파일은 지우지 않고 그대로 두었어요. 앱을 지우지 말고 도움을 요청해 주세요. 백업에서 복구하는 기능은 준비 중이에요.</string>
 
     <!-- Home -->
-    <string name="home_title">내 비밀번호 금고</string>
+    <string name="home_title">금고</string>
     <string name="home_lock">잠그기</string>
     <string name="home_kind_login">로그인 정보</string>
     <string name="home_kind_life">생활 비밀번호</string>
@@ -155,7 +154,6 @@
 
     <string name="home_search">찾기</string>
     <string name="home_search_hint">이름·아이디·초성으로 찾기</string>
-    <string name="home_copy_password">복사</string>
     <string name="home_copy_password_label">%1$s 비밀번호 복사</string>
     <string name="home_menu_copy_username">아이디 복사</string>
     <string name="home_menu_copy_password">비밀번호 복사</string>
@@ -180,9 +178,11 @@
     <string name="gen_use">이걸로 쓰기</string>
     <string name="home_filter_all">전체</string>
     <string name="home_filter_favorite">즐겨찾기</string>
-    <string name="home_add">+ 새로 추가</string>
+    <string name="home_add">새로 추가</string>
     <string name="home_trash">휴지통 (%1$d)</string>
-    <string name="home_empty">아직 저장한 것이 없어요. 아래 \"+ 새로 추가\"를 눌러 보세요.</string>
+    <string name="home_empty">자주 쓰는 비밀번호부터 넣어 보세요</string>
+    <string name="home_empty_title">아직 비어 있어요</string>
+    <string name="home_empty_add">추가하기</string>
     <string name="home_no_match">찾는 것이 없어요.</string>
     <string name="home_favorite_mark">즐겨찾기</string>
     <string name="home_add_title">무엇을 추가할까요?</string>
@@ -271,6 +271,10 @@
     <string name="settings_title">설정과 보호 상태</string>
     <string name="settings_lock">잠금</string>
     <string name="settings_backup">백업과 복구 카드</string>
+    <string name="settings_about">이 앱에 대해</string>
+    <string name="licenses_title">사용한 부품과 라이선스</string>
+    <string name="licenses_own">이 앱은 Apache License 2.0이에요. 아래는 앱에 들어 있는 다른 사람의 부품이에요.</string>
+    <string name="licenses_full">라이선스 글 전체</string>
     <string name="settings_bio_off">지문으로 열기 끄기</string>
     <string name="settings_bio_off_body">끄면 금고 비밀번호로만 열 수 있어요. 나중에 다시 켤 수 있어요.</string>
     <string name="settings_bio_off_confirm">끄기</string>
@@ -323,11 +327,7 @@
     <string name="brand_tag">비밀번호·금고</string>
     <!-- First run and backup, series rows (2026-12-13 design) -->
     <string name="setup_step">처음 설정 %1$d / %2$d</string>
-    <string name="welcome_row_vault">이 폰 안의 금고에 잠가요</string>
-    <string name="welcome_row_vault_detail">비밀번호를 이 폰 안에서만 보관해요.</string>
-    <string name="welcome_row_offline">우리 서버가 없어요</string>
-    <string name="welcome_row_offline_detail">회원가입도, 광고도 없어요.</string>
-    <string name="welcome_prepare">시작하려면 세 가지를 준비해요</string>
+    <string name="welcome_prepare">세 가지를 준비해요</string>
     <string name="welcome_row_password">금고 비밀번호 정하기</string>
     <string name="welcome_row_password_detail">8자리 이상 숫자</string>
     <string name="welcome_row_card">종이에 복구 카드 적기</string>
@@ -444,8 +444,8 @@
     <string name="item_totp_key_hint">사이트가 2단계 인증을 켤 때 보여주는 설정 키(영문과 숫자)를 붙여 넣으세요. otpauth:// 주소도 돼요.</string>
     <string name="item_totp_key_bad">2단계 인증 키가 맞지 않아요. 영문 A~Z와 숫자 2~7로 된 16자 이상의 키인지 확인해 주세요.</string>
     <string name="copied_other">복사했어요. 30초 뒤에 지우기를 시도해요.</string>
-    <string name="home_add_short">추가</string>
     <string name="home_group_favorite">즐겨찾기 %1$d</string>
+    <string name="home_group_all">모두 %1$d</string>
     <string name="home_group_recent">최근 7일 동안 쓴 것 %1$d</string>
     <string name="home_group_rest">나머지 %1$d</string>
     <string name="tab_vault">금고</string>
@@ -463,15 +463,24 @@
     <string name="gen_readable">소리 내어 읽기 쉬운 단어를 이어 붙여요. 다른 기기에 보고 입력할 때 좋아요.</string>
     <string name="gen_words">단어 %1$d개</string>
     <string name="gen_copy">복사하기</string>
-    <string name="gen_not_saved">여기서 만든 비밀번호는 어디에도 저장되지 않아요. 복사해서 쓰거나, 항목을 고칠 때 비밀번호 칸 아래 \'만들기\'를 누르세요.</string>    <string name="health_title">비밀번호 점검</string>
+    <string name="gen_not_saved">여기서 만든 비밀번호는 어디에도 저장되지 않아요. 복사해서 쓰거나, 항목을 고칠 때 비밀번호 칸 아래 \'만들기\'를 누르세요.</string>
     <string name="health_weak">약한 비밀번호</string>
     <string name="health_reused">겹치는 비밀번호</string>
     <string name="health_old">1년 넘게 그대로</string>
-    <string name="health_body">로그인, 기기, 와이파이 비밀번호 %1$d개를 이 폰 안에서 살펴봤어요. 비밀번호는 밖으로 나가지 않아요. 숫자를 누르면 해당 항목이 보여요.</string>
+    <string name="health_body">로그인, 기기, 와이파이 비밀번호를 이 폰 안에서 살펴봤어요. 비밀번호는 밖으로 나가지 않아요.</string>
+    <string name="health_looked">비밀번호 %1$d개를 살펴봤어요</string>
+    <string name="health_items_show">항목 보기</string>
+    <string name="health_items_hide">접기</string>
+    <string name="health_zero">없어요</string>
+    <string name="health_online">누를 때만 인터넷을 써요</string>
+    <string name="health_weak_line">짧거나 흔한 비밀번호예요.</string>
+    <string name="health_reused_line">한 곳이 털리면 같은 비밀번호를 쓰는 다른 곳도 위험해요.</string>
+    <string name="health_old_line">오래된 비밀번호는 모르는 사이에 새어 나갔을 수 있어요.</string>
     <string name="health_none">점검할 로그인 비밀번호가 아직 없어요. 현관문이나 카드 비밀번호처럼 원래 짧은 번호는 점검하지 않아요.</string>
     <string name="health_weak_hint">짧거나 흔한 비밀번호예요. 항목을 눌러 \'만들기\'로 새 비밀번호를 만들고 사이트에서도 바꿔 주세요.</string>
     <string name="health_reused_hint">한 곳이 털리면 같은 비밀번호를 쓰는 다른 곳도 위험해요. 하나씩 다른 비밀번호로 바꿔 주세요.</string>
-    <string name="health_old_hint">오래된 비밀번호는 모르는 사이에 새어 나갔을 수 있어요. 중요한 곳부터 바꿔 주세요.</string>    <string name="autofill_offer">금고냥으로 채우기</string>
+    <string name="health_old_hint">오래된 비밀번호는 모르는 사이에 새어 나갔을 수 있어요. 중요한 곳부터 바꿔 주세요.</string>
+    <string name="autofill_offer">금고냥으로 채우기</string>
     <string name="autofill_title">금고냥으로 채우기</string>
     <string name="autofill_bio_title">금고냥으로 채우기</string>
     <string name="autofill_unlock_body">지문이나 금고 비밀번호로 열면 이 화면에 맞는 아이디와 비밀번호를 골라 채울 수 있어요. 채운 뒤 금고는 바로 다시 잠겨요.</string>
@@ -509,25 +518,27 @@
     <string name="sync_stop_body">이미 저장된 파일은 그대로 남아요. 이 폰에서 더 이상 덮어쓰지 않을 뿐이에요.</string>
     <string name="sync_picker_failed">저장할 곳을 고르는 화면을 열지 못했어요.</string>
     <string name="breach_action">유출된 비밀번호 확인</string>
+    <string name="breach_card">유출된 적 있는 비밀번호</string>
+    <string name="breach_card_line">다른 사람도 알 수 있어요. 새 비밀번호로 바꿔 주세요.</string>
     <string name="breach_what_leaves">누를 때만 확인해요. 비밀번호는 보내지 않고, 비밀번호로 만든 지문의 앞 5글자만 보내요(Have I Been Pwned).</string>
     <string name="breach_checking">알려진 유출 목록과 비교하고 있어요…</string>
     <string name="breach_failed">확인하지 못했어요. 인터넷 연결을 확인하고 다시 해 주세요.</string>
-    <string name="breach_again">다시 확인하기</string>
     <string name="breach_none">%1$d개 모두 알려진 유출 목록에 없어요</string>
-    <string name="breach_found">유출된 적 있는 비밀번호 %1$d개</string>
     <string name="breach_times">유출 목록에서 %1$,d번 발견</string>
     <string name="breach_found_hint">이 비밀번호는 다른 사람도 알 수 있어요. 눌러서 열고 새 비밀번호로 바꿔 주세요.</string>
     <string name="icons_title">사이트 아이콘 보기</string>
     <string name="icons_off">꺼져 있어요. 켜면 목록에 사이트 아이콘이 보여요.</string>
     <string name="icons_on">켜져 있어요. 아이콘은 각 사이트에서 직접 받아요. 사이트는 아이콘을 받아 갔다는 것만 알 수 있고, 아이디와 비밀번호는 보내지 않아요.</string>
     <string name="news_action">해킹 사고와 2단계 인증 소식 받기</string>
+    <string name="news_card">해킹 사고 뒤에 안 바꾼 비밀번호</string>
+    <string name="news_card_line">사고가 알려진 사이트예요. 비밀번호가 그대로면 바꿔 주세요.</string>
+    <string name="news_codes_card">2단계 인증을 켤 수 있는 곳</string>
+    <string name="news_codes_line">켜 두면 비밀번호가 새어도 바로 들어오지 못해요.</string>
     <string name="news_what">공개된 전체 목록을 내려받아 폰 안에서 비교해요. 내 사이트 목록이나 비밀번호는 보내지 않아요.</string>
     <string name="news_loading">공개 목록을 내려받아 비교하고 있어요…</string>
     <string name="news_no_breach">해킹 사고 뒤에 그대로 둔 비밀번호는 없어요</string>
-    <string name="news_breached">해킹 사고 뒤에 안 바꾼 비밀번호 %1$d개</string>
     <string name="news_breached_line">%1$s 사고, %2$s 알려짐</string>
     <string name="news_breached_hint">이 사이트는 해킹 사고가 알려진 뒤에도 비밀번호가 그대로예요. 눌러서 열고 바꿔 주세요.</string>
-    <string name="news_codes">2단계 인증을 켤 수 있는 곳 %1$d개</string>
     <string name="news_codes_hint">이 사이트들은 인증 앱 코드(OTP)를 지원해요. 사이트에서 2단계 인증을 켜고, 나온 키를 항목 편집의 2단계 인증 키에 넣으면 금고냥이 코드를 보여 줘요.</string>
     <string name="news_sources">자료: Have I Been Pwned 공개 사고 목록, 2FA Directory(2factorauth)</string>
     <string name="qr_action">QR 코드 찍어서 넣기</string>
@@ -551,6 +562,5 @@
     <string name="change_at_site">이 사이트에서 비밀번호 바꾸러 가기</string>
     <string name="change_at_site_detail">%1$s 의 비밀번호 바꾸기 화면을 브라우저로 열어요. 바꾼 뒤 돌아와서 고치기로 새 비밀번호를 저장하세요. 금고는 그동안 잠겨요.</string>
     <string name="health_summary_ok">손볼 비밀번호가 없어요</string>
-    <string name="health_summary_bad">손볼 곳이 %1$d개 있어요</string>
-    <string name="health_summary_detail">약한 것, 겹치는 것, 오래된 것을 살펴봤어요 (%1$d개)</string>
+    <string name="health_summary_detail">약한 것, 겹치는 것, 오래된 것을 살펴봤어요</string>
 </resources>
