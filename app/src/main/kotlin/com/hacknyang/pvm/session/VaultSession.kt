@@ -18,6 +18,7 @@ import com.hacknyang.pvm.policy.WebAuthn
 import com.hacknyang.pvm.vault.BioWrapper
 import com.hacknyang.pvm.vault.DeviceBinder
 import com.hacknyang.pvm.vault.DeviceKeyUnavailableException
+import com.hacknyang.pvm.vault.FaultHook
 import com.hacknyang.pvm.vault.NoUsableVaultException
 import com.hacknyang.pvm.vault.OpenedVault
 import com.hacknyang.pvm.vault.SealedVault
@@ -123,9 +124,11 @@ class VaultSession(
     private val keyring: DeviceKeyring,
     private val pwParams: Argon2Params = Argon2Params.DEFAULT,
     private val rkParams: Argon2Params = Argon2Params.DEFAULT,
+    /** For tests: a crash or a full disk at a chosen step. */
+    hook: FaultHook = FaultHook.NONE,
     private val now: () -> Long = System::currentTimeMillis,
 ) {
-    private val store = VaultStore(dir)
+    private val store = VaultStore(dir, hook)
     private val lockStore = LockStateStore(dir)
     private val pendingBackups = File(dir, "backup.pending")
     /** Names (not secrets) of the device keys the archived vault may need. Losing it only means the archive needs its card. */
@@ -134,6 +137,9 @@ class VaultSession(
         /** One for the whole process: all sessions share the same files. */
         val FILES = Any()
     }
+
+    /** Holds nothing. There while the owner has not been told that the save before the last one is in use. */
+    private val fallbackNote = File(dir, "vault.fellback")
 
     private var unlocked: UnlockedVault? = null
     private var pendingCard: String? = null
@@ -150,7 +156,7 @@ class VaultSession(
     fun startup(): Startup = synchronized(FILES) {
         if (!store.exists()) return Startup.NoVault
         try {
-            store.startupCheck()
+            if (store.startupCheck()) noteFallback()
             val header = VaultFormat.parse(store.current.readBytes()).header
             Startup.Locked(header.vaultId, header.slot(SlotType.BIO)?.nonce, header.slot(SlotType.PW)?.deviceBound == true)
         } catch (e: NoUsableVaultException) {
@@ -184,7 +190,7 @@ class VaultSession(
             val opened = store.open { parsed ->
                 VaultCrypto.openWithPassword(parsed, secret, keyring.binders(parsed.header.vaultId)).vault
             }
-            lockStore.save(AttemptThrottle.succeeded(booked))
+            noteAttempts(AttemptThrottle.succeeded(booked))
             return opened(opened)
         } catch (e: WrongSecretException) {
             return UnlockResult.Wrong(booked.consecutiveFailures, AttemptThrottle.waitAfter(booked.consecutiveFailures))
@@ -206,7 +212,7 @@ class VaultSession(
         val secret = RecoveryCode.toKdfInput(canonical)
         try {
             val opened = store.open { VaultCrypto.openWithSecret(it, SlotType.RK, secret) }
-            lockStore.save(AttemptThrottle.unlockedOtherwise(lockStore.load()))
+            noteAttempts(AttemptThrottle.unlockedOtherwise(lockStore.load()))
             mustSetPassword = true
             opened(opened)
         } catch (e: WrongSecretException) {
@@ -224,7 +230,7 @@ class VaultSession(
     fun unlockWithBio(wrapper: BioWrapper): UnlockResult? = synchronized(FILES) {
         try {
             val opened = store.open { VaultCrypto.openWithBio(it, wrapper) }
-            lockStore.save(AttemptThrottle.unlockedOtherwise(lockStore.load()))
+            noteAttempts(AttemptThrottle.unlockedOtherwise(lockStore.load()))
             opened(opened)
         } catch (e: AuthenticationFailedException) {
             null
@@ -251,7 +257,21 @@ class VaultSession(
         unlocked = opened.vault
         // A backup that finished while locked is noted now. Failing to note it must not block the unlock.
         try { applyPendingBackups() } catch (e: Exception) { }
-        return UnlockResult.Opened(opened.recoveredFromPrevious)
+        if (opened.recoveredFromPrevious) noteFallback()
+        return UnlockResult.Opened(opened.recoveredFromPrevious || fallbackNote.exists())
+    }
+
+    /** The damage is noticed before unlocking, and maybe by autofill, which has no place to tell it. */
+    private fun noteFallback() {
+        try { fallbackNote.createNewFile() } catch (e: IOException) { }
+    }
+
+    /** The owner has read that the last save may be missing. */
+    fun acknowledgePreviousFile(): Unit = synchronized(FILES) { fallbackNote.delete() }
+
+    /** For a note about attempts that comes after the vault was opened: a full disk must not shut it again. */
+    private fun noteAttempts(state: LockState) {
+        try { lockStore.save(state) } catch (e: IOException) { }
     }
 
     fun lock() {
@@ -419,9 +439,11 @@ class VaultSession(
     /**
      * The copy to the chosen place succeeded. Written to a file that holds no secret, because the
      * vault may be locked by now; it reaches the vault at once if unlocked, else at the next unlock.
-     * [readBackOk] null means the place could not be read again.
+     * [readBackOk] null means the place could not be read again. False means that it holds something
+     * else than what was written: that is not a backup, and nothing is recorded.
      */
-    fun recordBackupSaved(attemptId: UUID, locationName: String, readBackOk: Boolean?) = synchronized(FILES) {
+    fun recordBackupSaved(attemptId: UUID, locationName: String, readBackOk: Boolean?): Unit = synchronized(FILES) {
+        if (readBackOk == false) return
         val name = Base64.getEncoder().encodeToString(locationName.take(200).toByteArray(Charsets.UTF_8))
         val mark = when (readBackOk) { true -> "1"; false -> "0"; null -> "?" }
         pendingBackups.appendText("$attemptId|${now()}|$mark|$name\n", Charsets.UTF_8)
@@ -490,7 +512,8 @@ class VaultSession(
                 throw e
             }
             dropOldKeys(vaultId, keep = key.alias)
-            lockStore.save(LockState.EMPTY)
+            noteAttempts(LockState.EMPTY)
+            fallbackNote.delete()
             foundDamaged = false
             unlocked = sealed.state
         } finally {
@@ -542,9 +565,11 @@ class VaultSession(
                 writeArchiveKeys(keptBefore)
                 throw e
             }
-            writeArchiveKeys(oldKeys)
+            // The restore is done. If this list cannot be shortened, a few keys are kept for nothing.
+            try { writeArchiveKeys(oldKeys) } catch (e: IOException) { }
             dropOldKeys(vaultId, keep = key.alias)
-            lockStore.save(LockState.EMPTY)
+            noteAttempts(LockState.EMPTY)
+            fallbackNote.delete()
             lock()
             unlocked = sealed.state
         } finally {
@@ -565,7 +590,7 @@ class VaultSession(
         val currentKeys = keyring.aliases(curId).filter { it !in archiveKeys }
         writeArchiveKeys(archiveKeys + currentKeys)
         store.replaceKeepingArchive(archived) { }
-        writeArchiveKeys(currentKeys)
+        try { writeArchiveKeys(currentKeys) } catch (e: IOException) { }
         lock()
     }
 
@@ -601,7 +626,8 @@ class VaultSession(
      */
     private fun dropOldKeys(vaultId: ByteArray, keep: String) {
         val spared = archiveKeys()
-        keyring.aliases(vaultId).filter { it != keep && it !in spared }.forEach(keyring::delete)
+        // The change is already done: a key that will not go now goes with the next change.
+        try { keyring.aliases(vaultId).filter { it != keep && it !in spared }.forEach(keyring::delete) } catch (e: Exception) { }
     }
 
     private fun parseVaultId(hex: String): ByteArray? {
@@ -655,7 +681,9 @@ class VaultSession(
         val state = state()
         val vaultId = state.header.vaultId
         val hadBio = state.header.slot(SlotType.BIO) != null
-        val body = VaultDataCodec.encode(data().copy(recoveryCode = code, recoveryCodeConfirmed = true))
+        // Counts as a change: every backup made so far opens only with the card before this one (ADR-003).
+        val data = data()
+        val body = VaultDataCodec.encode(data.copy(dataRevision = data.dataRevision + 1, recoveryCode = code, recoveryCodeConfirmed = true))
         val rk = RecoveryCode.toKdfInput(code)
 
         if (deviceBound) {
@@ -752,8 +780,12 @@ class VaultSession(
             } catch (e: DeviceKeyUnavailableException) {
                 lockStore.save(AttemptThrottle.refund(booked))
                 return PasswordChange.DeviceKeyUnavailable
+            } catch (e: Exception) {
+                // Damage or anything unexpected is not the owner's typing.
+                noteAttempts(AttemptThrottle.refund(booked))
+                throw e
             }
-            lockStore.save(AttemptThrottle.succeeded(booked))
+            noteAttempts(AttemptThrottle.succeeded(booked))
             if (!deviceBound) {
                 val sealed = VaultCrypto.changePassword(state, secret, pwParams)
                 store.commitKeyChange(sealed.fileBytes) { VaultCrypto.openWithSecret(it, SlotType.PW, secret).wipe() }

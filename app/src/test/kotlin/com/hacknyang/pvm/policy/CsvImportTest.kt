@@ -107,4 +107,26 @@ class CsvImportTest {
         assertFailsWith<CsvImport.NotAList> { CsvImport.decode(byteArrayOf(0x50, 0x4B, 3, 4, 0, 0, 0)) }
         assertFailsWith<CsvImport.NotAList> { CsvImport.decode(byteArrayOf(0x61, 0xFF.toByte(), 0xFF.toByte(), 0x2C)) }
     }
+
+    /** Chrome first, then Bitwarden: the second list knows more about the same login. */
+    @Test
+    fun aRowThatKnowsMoreIsNotADuplicate() {
+        val chrome = CsvImport.read("name,url,username,password,note\n가짜상점,https://shop.example/login,me,pw-1,\n", emptyList()).items
+        val head = "folder,name,notes,login_uri,login_username,login_password,login_totp\n"
+        fun again(row: String) = CsvImport.read(head + row, chrome)
+
+        val withKey = again(",가짜상점,,https://shop.example,me,pw-1,JBSWY3DPEHPK3PXP\n")
+        assertEquals(0, withKey.duplicates)
+        assertTrue(withKey.items.single().totp.isNotEmpty())
+        assertEquals("고객 번호 0000", again(",가짜상점,고객 번호 0000,https://shop.example,me,pw-1,\n").items.single().notes)
+        assertEquals("https://other.example", again(",가짜상점,,https://other.example,me,pw-1,\n").items.single().url)
+
+        val same = again("일,가짜상점,,https://shop.example,me,pw-1,\n")
+        assertEquals(1, same.duplicates)
+        assertTrue(same.items.isEmpty())
+        // Even a skipped row names what it held and the vault does not get.
+        assertEquals(listOf("folder"), same.leftOut)
+        // The same list a second time adds nothing.
+        assertEquals(1, CsvImport.read(head + ",가짜상점,,https://shop.example,me,pw-1,JBSWY3DPEHPK3PXP\n", withKey.items).duplicates)
+    }
 }

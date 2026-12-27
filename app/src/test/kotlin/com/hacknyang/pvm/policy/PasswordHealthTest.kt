@@ -43,4 +43,24 @@ class PasswordHealthTest {
         assertEquals(listOf(listOf(a, b)), r.reused)
         assertEquals(listOf(old), r.old)
     }
+
+    @Test
+    fun aLeakAnswerFollowsTheVault() {
+        fun item(title: String, password: String) = VaultItem(java.util.UUID.randomUUID(), ItemKind.LOGIN, title, "me", password, createdAt = Instant.EPOCH, modifiedAt = Instant.EPOCH)
+        val bad = item("가짜은행", "leaked-1")
+        val good = item("가짜상점", "fine-1")
+        val first = LeakResult.of(listOf(bad, good), mapOf(bad.id to 7, good.id to 0))
+        assertEquals(listOf(bad.id to 7), first.found.map { it.first.id to it.second })
+        assertTrue(first.complete)
+
+        // Changed: no longer in the list, but the new password was never asked about.
+        val changed = first.with(listOf(bad.copy(password = "new-1"), good))
+        assertTrue(changed.found.isEmpty())
+        assertTrue(!changed.complete)
+        // Renamed: still found, and shown as it is now.
+        assertEquals("새 이름", first.with(listOf(bad.copy(title = "새 이름"), good)).found.single().first.title)
+        // Deleted: nothing left to say about it, and all that is left was asked about.
+        assertTrue(first.with(listOf(good)).let { it.found.isEmpty() && it.complete })
+        assertTrue(!first.with(listOf(good, item("새것", "x-1"))).complete)
+    }
 }

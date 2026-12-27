@@ -715,7 +715,7 @@ internal fun ItemEditScreen(model: AppModel, screen: Screen.ItemEdit) {
             QuietButton(stringResource(R.string.action_cancel), enabled = !model.busy, onClick = back)
         },
     ) {
-        Caution(stringResource(R.string.item_synthetic_warning))
+        Caution(stringResource(R.string.item_backup_first))
         SecretField(stringResource(R.string.item_title), draft.title, FieldKind.PLAIN) {
             draft.title = it
             needTitle = false

@@ -26,6 +26,7 @@ import app.keemobile.kotpass.xml.XmlContentParser
 import com.hacknyang.pvm.domain.ItemField
 import com.hacknyang.pvm.domain.ItemKind
 import com.hacknyang.pvm.domain.PasswordHistoryEntry
+import com.hacknyang.pvm.domain.VaultData
 import com.hacknyang.pvm.domain.VaultItem
 import okio.ByteString.Companion.toByteString
 import org.bouncycastle.crypto.generators.Argon2BytesGenerator
@@ -268,7 +269,7 @@ object KdbxBackup {
             x.kind == y.kind && x.title == y.title && x.username == y.username && x.password == y.password && x.url == y.url &&
                 x.notes == y.notes && x.favorite == y.favorite && x.totp == y.totp && x.trashedAt == y.trashedAt &&
                 x.createdAt.epochSecond == y.createdAt.epochSecond && x.modifiedAt.epochSecond == y.modifiedAt.epochSecond &&
-                x.history.map { it.password to it.replacedAt.epochSecond } == y.history.map { it.password to it.replacedAt.epochSecond } &&
+                VaultData.realChanges(x.password, x.history).map { it.password to it.replacedAt.epochSecond } == y.history.map { it.password to it.replacedAt.epochSecond } &&
                 x.fields.size == y.fields.size && fields(x, x) == fields(y, x)
         }
     }

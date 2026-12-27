@@ -383,6 +383,7 @@ class TechCheckActivity : FragmentActivity() {
         when (val result = KeystoreBioKey.decryptCipher(alias, slot.nonce)) {
             KeystoreBioKey.CipherResult.Missing -> say("[bio] Keystore key is missing: slot is dead, use password or card (ADR-002)")
             KeystoreBioKey.CipherResult.Invalidated -> say("[bio] Keystore key was invalidated (new fingerprint or lock change): slot is dead, use password or card")
+            KeystoreBioKey.CipherResult.Unavailable -> say("[bio] the key store did not answer: use password or card")
             is KeystoreBioKey.CipherResult.Ready -> {
                 val start = System.nanoTime()
                 prompt("지문으로 열기 (시험)", result.cipher) { cipher ->

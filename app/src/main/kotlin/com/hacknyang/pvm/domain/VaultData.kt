@@ -68,7 +68,7 @@ data class BackupAttempt(
 
 /** Everything inside the encrypted body of the vault file. */
 data class VaultData(
-    /** Increases only when items, trash or history change (ADR-003). */
+    /** Increases when items, trash or history change, and when a new recovery card replaces the old one (ADR-003). */
     val dataRevision: Long,
     /** Canonical recovery code. Kept only here, under the DEK. */
     val recoveryCode: String,
@@ -98,9 +98,17 @@ data class VaultData(
         fun changePassword(item: VaultItem, newPassword: String, now: Instant): VaultItem {
             if (newPassword == item.password) return item
             // An empty password was never a password: nothing to keep.
-            if (item.password.isEmpty()) return item.copy(password = newPassword, modifiedAt = now)
-            val history = (listOf(PasswordHistoryEntry(item.password, now)) + item.history).take(MAX_HISTORY)
-            return item.copy(password = newPassword, modifiedAt = now, history = history)
+            val history = if (item.password.isEmpty()) item.history else listOf(PasswordHistoryEntry(item.password, now)) + item.history
+            return item.copy(password = newPassword, modifiedAt = now, history = realChanges(newPassword, history).take(MAX_HISTORY))
+        }
+
+        /**
+         * [history] (newest first) without the entries that repeat the password after them: emptied
+         * and typed again, a password did not change. A backup is read back by the same rule.
+         */
+        fun realChanges(password: String, history: List<PasswordHistoryEntry>): List<PasswordHistoryEntry> {
+            var newer = password
+            return history.filter { h -> (h.password != newer).also { newer = h.password } }
         }
     }
 }

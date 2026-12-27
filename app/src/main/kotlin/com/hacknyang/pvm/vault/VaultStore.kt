@@ -158,7 +158,14 @@ class VaultStore(private val dir: File, private val hook: FaultHook = FaultHook.
             }
             throw KeyChangeVerificationException(e)
         }
-        writePrevious(fileBytes, SaveStep.PREVIOUS_REFRESH_PARTIALLY_WRITTEN, SaveStep.PREVIOUS_REFRESHED)
+        // The change is done and was opened again. Reporting a failure now would make the caller throw
+        // away the new key; what is left to tidy is finished at the next open.
+        tidy { writePrevious(fileBytes, SaveStep.PREVIOUS_REFRESH_PARTIALLY_WRITTEN, SaveStep.PREVIOUS_REFRESHED) }
+    }
+
+    /** Work that a later start repeats when a full disk stops it now. */
+    private inline fun tidy(block: () -> Unit) {
+        try { block() } catch (e: IOException) { }
     }
 
     /**
@@ -176,7 +183,7 @@ class VaultStore(private val dir: File, private val hook: FaultHook = FaultHook.
             atomicMove(temp, current)
             fellBack = true
         }
-        finishInterruptedArchiveSwap()
+        tidy { finishInterruptedArchiveSwap() }
         // Temp files are removed only after a good file is confirmed.
         temp.delete()
         previousTemp.delete()
@@ -203,7 +210,7 @@ class VaultStore(private val dir: File, private val hook: FaultHook = FaultHook.
             fellBack = true
             recovered
         }
-        if (!fellBack) finishInterruptedKeyChange(parsed)
+        if (!fellBack) tidy { finishInterruptedKeyChange(parsed) }
         return OpenedVault(vault, fellBack)
     }
 
@@ -222,23 +229,30 @@ class VaultStore(private val dir: File, private val hook: FaultHook = FaultHook.
         VaultFormat.parse(fileBytes)
         val old = current.readBytes()
         VaultFormat.parse(old) // only a readable vault is archived
-        writeSynced(archiveTemp, old, SaveStep.ARCHIVE_TEMP_PARTIALLY_WRITTEN)
-        hook.at(SaveStep.ARCHIVE_TEMP_SYNCED)
-        writeSynced(temp, fileBytes, SaveStep.TEMP_PARTIALLY_WRITTEN)
-        hook.at(SaveStep.TEMP_SYNCED)
-        atomicMove(temp, current)
+        try {
+            writeSynced(archiveTemp, old, SaveStep.ARCHIVE_TEMP_PARTIALLY_WRITTEN)
+            hook.at(SaveStep.ARCHIVE_TEMP_SYNCED)
+            writeSynced(temp, fileBytes, SaveStep.TEMP_PARTIALLY_WRITTEN)
+            hook.at(SaveStep.TEMP_SYNCED)
+            atomicMove(temp, current)
+        } catch (e: IOException) {
+            // Nothing was replaced. Left behind, this copy would look like a finished swap after the next save.
+            archiveTemp.delete()
+            throw e
+        }
         hook.at(SaveStep.CURRENT_REPLACED)
         try {
             verify(VaultFormat.parse(current.readBytes()))
         } catch (e: Exception) {
-            writeSynced(temp, old, SaveStep.TEMP_PARTIALLY_WRITTEN)
-            atomicMove(temp, current)
-            archiveTemp.delete()
+            // The old file is already on disk; putting it back needs no space.
+            atomicMove(archiveTemp, current)
             throw KeyChangeVerificationException(e)
         }
         // The previous good file of the old vault must not stay behind as a fallback of the new one.
-        writePrevious(fileBytes, SaveStep.PREVIOUS_REFRESH_PARTIALLY_WRITTEN, SaveStep.PREVIOUS_REFRESHED)
-        atomicMove(archiveTemp, archive)
+        tidy {
+            writePrevious(fileBytes, SaveStep.PREVIOUS_REFRESH_PARTIALLY_WRITTEN, SaveStep.PREVIOUS_REFRESHED)
+            atomicMove(archiveTemp, archive)
+        }
         hook.at(SaveStep.ARCHIVE_REPLACED)
     }
 

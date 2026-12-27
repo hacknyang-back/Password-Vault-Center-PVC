@@ -114,7 +114,7 @@ object CsvImport {
         if (cPass == null && cNotes == null) throw NotAList()
         val moved = setOfNotNull(cTitle, cUrl, cUser, cPass, cNotes, cTotp, cFav)
         val leftOut = sortedSetOf<Int>()
-        val seen = existing.filter { it.trashedAt == null }.map { key(it.title, it.username, it.password) }.toMutableSet()
+        val seen = existing.filter { it.trashedAt == null }.groupByTo(HashMap()) { key(it.title, it.username, it.password) }
         val items = mutableListOf<VaultItem>()
         var skipped = 0
         var duplicates = 0
@@ -132,24 +132,37 @@ object CsvImport {
             val title = at(cTitle).ifEmpty { if (url.isNotEmpty()) SiteMatch.host(url) else user }
             if (title.isEmpty() || (!isNote && password.isEmpty() && user.isEmpty())) { skipped++; continue }
             if (type.isNotEmpty() && type != "login" && !isNote) { skipped++; continue }
-            if (!seen.add(key(title, user, password))) { duplicates++; continue }
             header.indices.filterTo(leftOut) { it !in moved && header[it] !in NO_LOSS && r.getOrNull(it).orEmpty().isNotBlank() }
             val favorite = at(cFav).lowercase() in setOf("1", "true", "yes")
-            items += if (isNote) {
+            val item = if (isNote) {
                 VaultItem(UUID.randomUUID(), ItemKind.NOTE, title, notes = notes, favorite = favorite, createdAt = now, modifiedAt = now)
             } else {
                 val typed = at(cTotp)
                 val totp = if (typed.isEmpty()) "" else runCatching { Totp.parse(typed, issuer = title, account = user).toUri() }.getOrDefault("")
                 val odd = typed.isNotEmpty() && totp.isEmpty()
-                if (odd) oddKeys++
                 VaultItem(
                     UUID.randomUUID(), ItemKind.LOGIN, title, user, password, url, notes, favorite, now, now, totp = totp,
                     fields = if (odd) listOf(ItemField(ODD_KEY_FIELD, typed, secret = true)) else emptyList(),
                 )
             }
+            val same = seen.getOrPut(key(title, user, password)) { mutableListOf() }
+            if (same.any { addsNothing(item, it) }) { duplicates++; continue }
+            same += item
+            items += item
+            if (item.fields.isNotEmpty()) oddKeys++
         }
         return Result(items, skipped, duplicates, leftOut.map { names[it].ifEmpty { "${it + 1}" } }, oddKeys)
     }
+
+    /** True when [known], the same login by name, id and password, already has everything [row] holds. */
+    private fun addsNothing(row: VaultItem, known: VaultItem): Boolean {
+        val host = SiteMatch.host(row.url)
+        val sameSite = row.url.isEmpty() || host == SiteMatch.host(known.url) || (known.url.isEmpty() && host == known.title.trim().lowercase())
+        val sameKey = row.totp.isEmpty() || secretOf(row.totp)?.let { it == secretOf(known.totp) } == true
+        return sameSite && (row.notes.isEmpty() || row.notes == known.notes.trim()) && sameKey && known.fields.containsAll(row.fields)
+    }
+
+    private fun secretOf(totp: String): List<Byte>? = runCatching { Totp.parse(totp).secret.toList() }.getOrNull()
 
     private fun key(title: String, user: String, password: String) = listOf(title.trim().lowercase(), user.trim().lowercase(), password).joinToString("\u0000")
 }

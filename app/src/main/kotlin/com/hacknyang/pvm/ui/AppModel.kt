@@ -32,6 +32,7 @@ import com.hacknyang.pvm.policy.RecoveryCode
 import com.hacknyang.pvm.session.CardResult
 import com.hacknyang.pvm.session.FailureReport
 import com.hacknyang.pvm.session.PasswordChange
+import com.hacknyang.pvm.session.PreparedBackup
 import com.hacknyang.pvm.session.Startup
 import com.hacknyang.pvm.session.UnlockResult
 import com.hacknyang.pvm.session.VaultChangedElsewhereException
@@ -50,6 +51,7 @@ import javax.crypto.Cipher
 
 private const val CLIP_LABEL = "볼트"
 private const val CLIP_CLEAR_MS = 30_000L
+private const val IMPORT_WAIT_MS = 10 * 60_000L
 
 enum class PasswordPurpose { FIRST, AFTER_RECOVERY, RESTORE, CHANGE }
 
@@ -78,6 +80,7 @@ enum class Notice {
     IMPORT_NOT_LIST,
     IMPORT_READ,
     IMPORT_TOO_LARGE,
+    IMPORT_EXPIRED,
     CHANGED_ELSEWHERE,
     UNEXPECTED,
 }
@@ -375,8 +378,10 @@ class AppModel(app: Application) : AndroidViewModel(app) {
         bioAutoPromptDone = byOwner || pickerTicket != null
         screen = Screen.Loading
         worker.execute {
-            syncBeforeLock()
+            // The keys go first: writing to the chosen place can be slow and needs none of them.
+            val ready = prepareSync()
             session.lock()
+            if (ready != null) copySync(ready)
         }
         start()
     }
@@ -516,7 +521,8 @@ class AppModel(app: Application) : AndroidViewModel(app) {
                     ui
                 }
                 else -> {
-                    bioSlotDead = true
+                    // A key store that did not answer is no reason to remove the fingerprint later.
+                    if (cipher != KeystoreBioKey.CipherResult.Unavailable) bioSlotDead = true
                     show(Screen.Locked(bioReady = false))
                 }
             }
@@ -744,8 +750,16 @@ class AppModel(app: Application) : AndroidViewModel(app) {
         } catch (e: Exception) {
             "?"
         }
-        val health = com.hacknyang.pvm.policy.PasswordHealth.check(session.data().items, java.time.Instant.now())
-        show(Screen.Guard(status, GuardRecord.load(app), version, health))
+        val items = session.data().items
+        val health = com.hacknyang.pvm.policy.PasswordHealth.check(items, java.time.Instant.now())
+        val next = Screen.Guard(status, GuardRecord.load(app), version, health)
+        val ui: () -> Unit = {
+            // Answers from before a save are brought up to date with the vault.
+            (breach as? Breach.Done)?.let { breach = Breach.Done(it.result.with(items)) }
+            (news as? News.Done)?.let { news = it.with(items) }
+            screen = next
+        }
+        ui
     }
 
     /** Worker thread. Reads the state as the system reports it; nothing is guessed. */
@@ -803,11 +817,17 @@ class AppModel(app: Application) : AndroidViewModel(app) {
         ui
     }
 
-    fun openItem(item: VaultItem) {
-        copied = null
-        justSaved = false
-        screen = Screen.ItemView(item)
-        markUsed(item)
+    /** Always the item as it is in the vault now: a list on the screen can be older than the last save. */
+    fun openItem(item: VaultItem) = work {
+        val current = session.data().items.firstOrNull { it.id == item.id && it.trashedAt == null }
+        val next = if (current == null) home() else Screen.ItemView(current)
+        val ui: () -> Unit = {
+            copied = null
+            justSaved = false
+            screen = next
+            if (current != null) markUsed(current)
+        }
+        ui
     }
 
     /** Remembers the use for the "recently used" order. Never shown as an error: it is only an order. */
@@ -846,6 +866,7 @@ class AppModel(app: Application) : AndroidViewModel(app) {
 
     fun previousFileSeen() {
         usedPreviousFile = false
+        worker.execute { session.acknowledgePreviousFile() }
     }
 
     fun setFavorite(item: VaultItem, favorite: Boolean) = work {
@@ -1221,27 +1242,42 @@ class AppModel(app: Application) : AndroidViewModel(app) {
         null
     } ?: "?"
 
+    private class SyncJob(val parts: List<String>, val prepared: PreparedBackup, val revision: Long)
+
     /**
-     * Runs on the worker just before the vault locks: when anything changed since the last write, the
-     * same encrypted backup file as "make a backup" (opened only with the recovery card) replaces the
-     * one in the chosen place, is read back and compared. Any failure leaves the vault as it is.
+     * Runs on the worker just before the vault locks: when anything changed since the last write,
+     * makes the same encrypted backup file as "make a backup" (opened only with the recovery card).
      */
-    private fun syncBeforeLock() {
-        val parts = readSync() ?: return
-        try {
+    private fun prepareSync(): SyncJob? {
+        val parts = readSync() ?: return null
+        return try {
             val data = session.data()
-            if (!data.recoveryCodeConfirmed || parts[2] == data.dataRevision.toString()) return
-            val prepared = session.prepareBackup()
+            if (!data.recoveryCodeConfirmed || parts[2] == data.dataRevision.toString()) null else SyncJob(parts, session.prepareBackup(), data.dataRevision)
+        } catch (e: Exception) {
+            // Locked already or no recovery card yet: try again next time.
+            // Changed in another window: that one, or the next unlock here, writes the newer state.
+            if (e !is IllegalStateException && e !is VaultChangedElsewhereException) writeSync(listOf(parts[0], parts[1], "-1", parts[3], "0"))
+            null
+        }
+    }
+
+    /** After the lock: replaces the file in the chosen place, reads it back and compares. */
+    private fun copySync(job: SyncJob) {
+        val parts = job.parts
+        val prepared = job.prepared
+        val failed = listOf(parts[0], parts[1], "-1", parts[3], "0")
+        try {
+            // Opening the file empties it. If the app is killed from here on, the note already says "not saved".
+            writeSync(failed)
             val uri = Uri.parse(parts[0])
             val resolver = getApplication<Application>().contentResolver
             (resolver.openOutputStream(uri, "wt") ?: throw IOException("no stream")).use { it.write(prepared.file) }
             val same = resolver.openInputStream(uri)?.use { sha256(it.readBytes()) == prepared.sha256 } == true
-            session.recordBackupSaved(prepared.attemptId, parts[1], same)
-            writeSync(listOf(parts[0], parts[1], if (same) data.dataRevision.toString() else "-1", System.currentTimeMillis().toString(), if (same) "1" else "0"))
+            if (!same) return
+            session.recordBackupSaved(prepared.attemptId, parts[1], true)
+            writeSync(listOf(parts[0], parts[1], job.revision.toString(), System.currentTimeMillis().toString(), "1"))
         } catch (e: Exception) {
-            // Locked already, no recovery card yet, or the place is gone: try again next time.
-            // Changed in another window: that one, or the next unlock here, writes the newer state.
-            if (e !is IllegalStateException && e !is VaultChangedElsewhereException) writeSync(listOf(parts[0], parts[1], "-1", parts[3], "0"))
+            // The place is gone or refused: the note stays at "not saved", and the next lock tries again.
         }
     }
 
@@ -1250,8 +1286,8 @@ class AppModel(app: Application) : AndroidViewModel(app) {
     sealed interface Breach {
         data object Checking : Breach
         data object Failed : Breach
-        /** Items found in a known leak, with how many times; dropped at the next lock. */
-        class Done(val found: List<Pair<VaultItem, Int>>, val checked: Int) : Breach
+        /** Dropped at the next lock. */
+        class Done(val result: com.hacknyang.pvm.policy.LeakResult) : Breach
     }
 
     var breach: Breach? by mutableStateOf(null)
@@ -1268,7 +1304,7 @@ class AppModel(app: Application) : AndroidViewModel(app) {
             Thread {
                 val result: Breach = try {
                     val counts = com.hacknyang.pvm.policy.BreachCheck.check(hashes)
-                    Breach.Done(items.mapNotNull { item -> counts[item.id.toString()]?.takeIf { it > 0 }?.let { item to it } }, items.size)
+                    Breach.Done(com.hacknyang.pvm.policy.LeakResult.of(items, counts.mapKeys { UUID.fromString(it.key) }))
                 } catch (e: Exception) {
                     Breach.Failed
                 }
@@ -1282,7 +1318,14 @@ class AppModel(app: Application) : AndroidViewModel(app) {
     sealed interface News {
         data object Loading : News
         data object Failed : News
-        class Done(val breached: List<Pair<VaultItem, com.hacknyang.pvm.policy.SiteNews.Breach>>, val canAddCodes: List<VaultItem>) : News
+        /** The public lists stay as downloaded, so that the comparison can follow the vault. Dropped at the next lock. */
+        class Done(
+            private val breaches: List<com.hacknyang.pvm.policy.SiteNews.Breach>, private val codeSites: List<String>, items: List<VaultItem>,
+        ) : News {
+            val compared = com.hacknyang.pvm.policy.SiteNews.compare(items, breaches)
+            val canAddCodes = com.hacknyang.pvm.policy.SiteNews.canAddCodes(items, codeSites)
+            fun with(items: List<VaultItem>) = Done(breaches, codeSites, items)
+        }
     }
 
     var news: News? by mutableStateOf(null)
@@ -1316,8 +1359,7 @@ class AppModel(app: Application) : AndroidViewModel(app) {
             // Comparing needs the open vault: back on the vault's thread.
             worker.execute {
                 val result: News = if (lists == null) News.Failed else try {
-                    val items = session.data().items
-                    News.Done(com.hacknyang.pvm.policy.SiteNews.breached(items, lists.first), com.hacknyang.pvm.policy.SiteNews.canAddCodes(items, lists.second))
+                    News.Done(lists.first, lists.second, session.data().items)
                 } catch (e: Exception) {
                     News.Failed
                 }
@@ -1328,7 +1370,7 @@ class AppModel(app: Application) : AndroidViewModel(app) {
 
     // --- moving in from other apps (CSV lists from Chrome, Samsung Internet, Firefox, Bitwarden, ...) ---
 
-    private class ImportJob(val bytes: ByteArray, val fileName: String, val at: Long) {
+    private class ImportJob(val bytes: ByteArray, val fileName: String) {
         var items: List<VaultItem> = emptyList()
         /** Read and put on the screen. The plain list may not outlive the next lock then. */
         @Volatile var shown = false
@@ -1336,6 +1378,8 @@ class AppModel(app: Application) : AndroidViewModel(app) {
 
     @Volatile private var importTicket = false
     @Volatile private var importJob: ImportJob? = null
+    /** A picked list was thrown away before the vault was opened; said once, at the next unlock. */
+    @Volatile private var importExpired = false
 
     fun startImport() {
         notice = null
@@ -1371,7 +1415,15 @@ class AppModel(app: Application) : AndroidViewModel(app) {
                 bytes.size > limit -> Notice.IMPORT_TOO_LARGE
                 else -> null
             }
-            if (bytes != null && problem == null) importJob = ImportJob(bytes, placeName(uri), SystemClock.elapsedRealtime()) else bytes?.fill(0)
+            if (bytes != null && problem == null) {
+                val job = ImportJob(bytes, placeName(uri))
+                importJob = job
+                importExpired = false
+                // The list is plain text: it does not wait longer than this for the vault to open.
+                main.postDelayed({ if (importJob === job && !job.shown) { dropImport(); importExpired = true } }, IMPORT_WAIT_MS)
+            } else {
+                bytes?.fill(0)
+            }
             main.post {
                 if (problem != null) {
                     notice = problem
@@ -1385,9 +1437,10 @@ class AppModel(app: Application) : AndroidViewModel(app) {
 
     /** Worker thread, right after an unlock: a waiting list is opened and shown before anything is added. */
     private fun importPreview(): Screen? {
-        val job = importJob ?: return null
-        if (SystemClock.elapsedRealtime() - job.at > 10 * 60 * 1000) {
-            dropImport()
+        val job = importJob
+        if (job == null) {
+            if (importExpired) notice = Notice.IMPORT_EXPIRED
+            importExpired = false
             return null
         }
         return try {

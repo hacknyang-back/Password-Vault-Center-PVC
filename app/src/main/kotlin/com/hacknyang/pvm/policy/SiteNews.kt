@@ -24,14 +24,22 @@ object SiteNews {
 
     private fun siteOf(item: VaultItem): String? = SiteMatch.domainOf(item)?.let { SiteMatch.registrable(SiteMatch.host(it)) }?.takeIf { it.contains('.') }
 
-    /** Accounts on a breached site whose password was set before the breach became known. */
-    fun breached(items: List<VaultItem>, breaches: List<Breach>): List<Pair<VaultItem, Breach>> {
+    /**
+     * [unchanged]: the password was here before the breach became known. [unknown]: the item came
+     * later (typed in or moved from another app), so the password may be older than the breach and
+     * nobody can tell. [compared]: accounts whose site is known; the others are not in any list.
+     */
+    class Compared(val unchanged: List<Pair<VaultItem, Breach>>, val unknown: List<Pair<VaultItem, Breach>>, val compared: Int)
+
+    /** The accounts of breached sites, by the newest breach of each. */
+    fun compare(items: List<VaultItem>, breaches: List<Breach>): Compared {
         val bySite = breaches.filter { it.domain.isNotBlank() }.groupBy { SiteMatch.registrable(SiteMatch.host(it.domain)) }
-        return accounts(items).mapNotNull { item ->
-            val site = siteOf(item) ?: return@mapNotNull null
-            val newest = bySite[site]?.maxByOrNull { it.added } ?: return@mapNotNull null
-            if (item.password.isNotEmpty() && PasswordHealth.passwordSetAt(item).isBefore(newest.added)) item to newest else null
-        }
+        val known = accounts(items).filter { it.password.isNotEmpty() && siteOf(it) != null }
+        val hit = known.mapNotNull { item -> bySite[siteOf(item)]?.maxByOrNull { it.added }?.let { item to it } }
+        val unchanged = hit.filter { (item, breach) -> PasswordHealth.passwordSetAt(item).isBefore(breach.added) }
+        // Only a password replaced in this vault has a sure date.
+        val unknown = hit.filter { (item, breach) -> item.history.isEmpty() && !PasswordHealth.passwordSetAt(item).isBefore(breach.added) }
+        return Compared(unchanged, unknown, known.size)
     }
 
     /** Accounts on sites that offer sign-in codes, where none is saved yet. */

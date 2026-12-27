@@ -422,17 +422,21 @@ private fun HealthSection(model: AppModel, health: PasswordHealth.Report) {
     }
     val breach = model.breach
     val news = model.news
-    if (breach is AppModel.Breach.Done && breach.found.isNotEmpty()) {
-        WatchCard(breach.found.size, stringResource(R.string.breach_card), stringResource(R.string.breach_card_line), stringResource(R.string.breach_found_hint), LineIcons.LockOpen, alarm = true) {
-            breach.found.forEachIndexed { i, (item, times) -> WatchItem(model, item, stringResource(R.string.breach_times, times), first = i == 0) }
+    val leaked = (breach as? AppModel.Breach.Done)?.result
+    if (leaked != null && leaked.found.isNotEmpty()) {
+        WatchCard(leaked.found.size, stringResource(R.string.breach_card), stringResource(R.string.breach_card_line), stringResource(R.string.breach_found_hint), LineIcons.LockOpen, alarm = true) {
+            leaked.found.forEachIndexed { i, (item, times) -> WatchItem(model, item, stringResource(R.string.breach_times, times), first = i == 0) }
         }
     }
-    if (news is AppModel.News.Done && news.breached.isNotEmpty()) {
-        WatchCard(news.breached.size, stringResource(R.string.news_card), stringResource(R.string.news_card_line), stringResource(R.string.news_breached_hint), LineIcons.Globe) {
-            news.breached.forEachIndexed { i, (item, b) ->
-                val date = java.time.format.DateTimeFormatter.ofPattern("yyyy년 M월").withZone(java.time.ZoneId.systemDefault()).format(b.added)
-                WatchItem(model, item, stringResource(R.string.news_breached_line, b.title, date), first = i == 0)
-            }
+    val compared = (news as? AppModel.News.Done)?.compared
+    if (compared != null && compared.unchanged.isNotEmpty()) {
+        WatchCard(compared.unchanged.size, stringResource(R.string.news_card), stringResource(R.string.news_card_line), stringResource(R.string.news_breached_hint), LineIcons.Globe) {
+            BreachedItems(model, compared.unchanged)
+        }
+    }
+    if (compared != null && compared.unknown.isNotEmpty()) {
+        WatchCard(compared.unknown.size, stringResource(R.string.news_unknown_card), stringResource(R.string.news_unknown_line), stringResource(R.string.news_unknown_hint), LineIcons.Globe) {
+            BreachedItems(model, compared.unknown)
         }
     }
     val local = listOf(
@@ -450,8 +454,8 @@ private fun HealthSection(model: AppModel, health: PasswordHealth.Report) {
     val passed = buildList {
         if (local.all { it.items.isEmpty() }) add(stringResource(R.string.health_summary_ok) to stringResource(R.string.health_summary_detail))
         else local.filter { it.items.isEmpty() }.forEach { add(stringResource(it.title) to stringResource(R.string.health_zero)) }
-        if (breach is AppModel.Breach.Done && breach.found.isEmpty()) add(stringResource(R.string.breach_card) to stringResource(R.string.breach_none, breach.checked))
-        if (news is AppModel.News.Done && news.breached.isEmpty()) add(stringResource(R.string.news_card) to stringResource(R.string.news_no_breach))
+        if (leaked != null && leaked.found.isEmpty() && leaked.complete) add(stringResource(R.string.breach_card) to stringResource(R.string.breach_none, leaked.checked))
+        if (compared != null && compared.compared > 0 && compared.unchanged.isEmpty() && compared.unknown.isEmpty()) add(stringResource(R.string.news_card) to stringResource(R.string.news_no_breach, compared.compared))
     }
     if (passed.isNotEmpty()) {
         SeriesCard { passed.forEachIndexed { i, (title, line) -> SeriesRow(LineIcons.Check, title, line, first = i == 0, tint = Brand.Good) } }
@@ -461,9 +465,10 @@ private fun HealthSection(model: AppModel, health: PasswordHealth.Report) {
             news.canAddCodes.forEachIndexed { i, item -> WatchItem(model, item, item.username, first = i == 0) }
         }
     }
+    if (compared != null && compared.compared == 0) SmallGrey(stringResource(R.string.news_nothing_to_compare))
     if (breach == AppModel.Breach.Failed || news == AppModel.News.Failed) Warning(stringResource(R.string.breach_failed))
     // Both run only on a tap, and each says exactly what leaves the phone.
-    val askBreach = breach == null || breach == AppModel.Breach.Failed || breach == AppModel.Breach.Checking
+    val askBreach = breach == null || leaked?.complete == false || breach == AppModel.Breach.Failed || breach == AppModel.Breach.Checking
     val askNews = news == null || news == AppModel.News.Failed || news == AppModel.News.Loading
     if (askBreach || askNews) {
         SeriesCard(title = stringResource(R.string.health_online)) {
@@ -479,6 +484,14 @@ private fun HealthSection(model: AppModel, health: PasswordHealth.Report) {
     }
     SmallGrey(stringResource(R.string.health_body))
     if (news is AppModel.News.Done) SmallGrey(stringResource(R.string.news_sources))
+}
+
+@Composable
+private fun BreachedItems(model: AppModel, items: List<Pair<VaultItem, com.hacknyang.pvm.policy.SiteNews.Breach>>) {
+    items.forEachIndexed { i, (item, b) ->
+        val date = java.time.format.DateTimeFormatter.ofPattern("yyyy년 M월").withZone(java.time.ZoneId.systemDefault()).format(b.added)
+        WatchItem(model, item, stringResource(R.string.news_breached_line, b.title, date), first = i == 0)
+    }
 }
 
 private class LocalCheck(val items: List<VaultItem>, val title: Int, val why: Int, val hint: Int, val icon: ImageVector)

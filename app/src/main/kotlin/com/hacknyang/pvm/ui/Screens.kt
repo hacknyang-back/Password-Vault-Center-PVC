@@ -121,6 +121,7 @@ private fun noticeText(model: AppModel): String? = when (model.notice) {
     Notice.IMPORT_NOT_LIST -> stringResource(R.string.import_not_list)
     Notice.IMPORT_READ -> stringResource(R.string.import_error_read)
     Notice.IMPORT_TOO_LARGE -> stringResource(R.string.import_error_too_large)
+    Notice.IMPORT_EXPIRED -> stringResource(R.string.import_expired)
     Notice.CHANGED_ELSEWHERE -> stringResource(R.string.lock_changed_elsewhere)
     Notice.PICKER_MISSING -> stringResource(R.string.sync_picker_failed)
     Notice.UNEXPECTED -> stringResource(R.string.error_unexpected, model.noticeDetail)

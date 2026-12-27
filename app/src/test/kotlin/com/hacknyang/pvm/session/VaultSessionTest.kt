@@ -5,12 +5,15 @@ import com.hacknyang.pvm.backup.BackupFormatException
 import com.hacknyang.pvm.backup.KdbxBackup
 import com.hacknyang.pvm.crypto.Argon2Params
 import com.hacknyang.pvm.domain.ItemKind
+import com.hacknyang.pvm.domain.PasswordHistoryEntry
 import com.hacknyang.pvm.domain.VaultItem
 import com.hacknyang.pvm.lock.AttemptThrottle
 import com.hacknyang.pvm.policy.RecoveryCode
 import com.hacknyang.pvm.vault.BioWrapper
 import com.hacknyang.pvm.vault.DeviceBinder
 import com.hacknyang.pvm.vault.DeviceKeyUnavailableException
+import com.hacknyang.pvm.vault.FaultHook
+import com.hacknyang.pvm.vault.SaveStep
 import com.hacknyang.pvm.vault.VaultFormat
 import org.junit.Rule
 import org.junit.Test
@@ -89,7 +92,7 @@ class VaultSessionTest {
     private var clock = 1_000_000L
     private val keyring = FakeKeyring()
 
-    private fun session(dir: File = folder.root) = VaultSession(dir, keyring, small, small) { clock }
+    private fun session(dir: File = folder.root, hook: FaultHook = FaultHook.NONE) = VaultSession(dir, keyring, small, small, hook) { clock }
 
     /** First run up to a confirmed card. Returns the session and the card's code. */
     private fun onboarded(): Pair<VaultSession, String> {
@@ -314,6 +317,97 @@ class VaultSessionTest {
         assertIs<UnlockResult.Opened>(s.unlockWithRecoveryCode(second))
         s.lock()
         assertIs<UnlockResult.Opened>(s.unlockWithPassword(password))
+    }
+
+    @Test
+    fun `a new card asks for a new backup, because the last one still opens with the old card`() {
+        val (s, first) = onboarded()
+        s.saveItem(login("가짜은행", "Synthetic-1"))
+        val saved = s.prepareBackup()
+        s.recordBackupSaved(saved.attemptId, "볼트-백업.kdbx", readBackOk = true)
+        assertFalse(s.data().changedSinceBackup)
+        val before = s.data().dataRevision
+
+        val second = s.newCard()
+        assertIs<CardResult.Confirmed>(s.confirmCard(second, null))
+        // The automatic backup compares the revision too, so both must notice.
+        assertTrue(s.data().dataRevision > before)
+        assertTrue(s.data().changedSinceBackup)
+        assertEquals(1, KdbxBackup.read(saved.file, first).activeCount)
+        assertEquals(1, KdbxBackup.read(s.prepareBackup().file, second).activeCount)
+    }
+
+    @Test
+    fun `a copy that reads back differently is not a backup`() {
+        val (s, _) = onboarded()
+        s.saveItem(login("가짜은행", "Synthetic-1"))
+        s.recordBackupSaved(s.prepareBackup().attemptId, "볼트-자동백업.kdbx", readBackOk = false)
+        assertTrue(s.data().changedSinceBackup)
+        // The same when the vault was locked while the copy was made.
+        val second = s.prepareBackup()
+        s.lock()
+        s.recordBackupSaved(second.attemptId, "볼트-자동백업.kdbx", readBackOk = false)
+        s.unlockWithPassword(password)
+        assertTrue(s.data().changedSinceBackup)
+        assertTrue(s.data().backups.all { it.savedAt == null })
+    }
+
+    /** After the new file is in place and was opened again, the change is done: its key must stay. */
+    @Test
+    fun `a full disk after a password change does not lose the new password`() {
+        onboarded().first.lock()
+        var full = false
+        val s = session(hook = { if (full && it == SaveStep.PREVIOUS_REFRESH_PARTIALLY_WRITTEN) throw java.io.IOException("no space left") })
+        s.unlockWithPassword(password)
+        full = true
+        assertEquals(PasswordChange.Changed, s.changePassword(password, "50829374"))
+        s.lock()
+        assertIs<UnlockResult.Opened>(s.unlockWithPassword("50829374"))
+        full = false
+        s.lock()
+        assertIs<UnlockResult.Opened>(session().unlockWithPassword("50829374"))
+        assertIs<UnlockResult.Wrong>(session().unlockWithPassword(password))
+    }
+
+    @Test
+    fun `falling back to the save before is told until it was seen, whoever noticed it`() {
+        val (s, _) = onboarded()
+        s.saveItem(login("가짜은행", "Synthetic-1"))
+        s.saveItem(login("가짜상점", "Synthetic-2"))
+        s.lock()
+        val file = File(folder.root, "vault.pvmvault")
+        file.writeBytes(file.readBytes().copyOf(200))
+        // Autofill opens first; it has no place to say it.
+        val autofill = session()
+        autofill.startup()
+        autofill.unlockWithPassword(password)
+        autofill.lock()
+
+        val app = session()
+        app.startup()
+        assertEquals(UnlockResult.Opened(usedPreviousFile = true), app.unlockWithPassword(password))
+        assertEquals(1, app.data().items.size)
+        app.acknowledgePreviousFile()
+        app.lock()
+        app.startup()
+        assertEquals(UnlockResult.Opened(usedPreviousFile = false), app.unlockWithPassword(password))
+    }
+
+    @Test
+    fun `a password that was emptied and typed again does not block the backup`() {
+        val (s, code) = onboarded()
+        val item = login("가짜은행", "Synthetic-1")
+        s.saveItem(item)
+        s.saveItem(item.copy(password = ""))
+        s.saveItem(item.copy(password = "Synthetic-1"))
+        assertEquals(emptyList(), s.data().items.single().history)
+        assertEquals("Synthetic-1", KdbxBackup.read(s.prepareBackup().file, code).items.single().password)
+        // A vault from an earlier version can already hold the repeated entry.
+        val now = Instant.EPOCH
+        val repeated = item.copy(history = listOf(PasswordHistoryEntry("Synthetic-1", now), PasswordHistoryEntry("Synthetic-0", now)))
+        val file = KdbxBackup.create(code, ByteArray(16), 1, listOf(repeated), now)
+        assertTrue(KdbxBackup.sameContents(listOf(repeated), KdbxBackup.read(file, code).items))
+        assertFalse(KdbxBackup.sameContents(listOf(repeated.copy(history = emptyList())), KdbxBackup.read(file, code).items))
     }
 
     private fun login(title: String, secret: String) = VaultItem(

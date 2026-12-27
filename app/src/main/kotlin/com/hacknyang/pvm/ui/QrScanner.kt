@@ -72,6 +72,8 @@ fun QrScanner(onCode: (String) -> Unit, onClose: () -> Unit) {
             var done = false
             val future = ProcessCameraProvider.getInstance(context)
             future.addListener({
+                // The page may be gone before the camera is ready; it must not start then.
+                if (done) return@addListener
                 val provider = future.get()
                 val preview = Preview.Builder().build().also { it.surfaceProvider = view.surfaceProvider }
                 val analysis = ImageAnalysis.Builder().setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST).build()

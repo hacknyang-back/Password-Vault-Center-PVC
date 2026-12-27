@@ -211,7 +211,7 @@
     <string name="item_discard_body">저장하지 않고 나가면 방금 고친 내용이 사라져요.</string>
     <string name="item_discard_confirm">버리고 나가기</string>
     <string name="item_discard_stay">계속 고치기</string>
-    <string name="item_synthetic_warning">아직 시험 중인 앱이에요. 진짜 비밀번호는 넣지 마세요.</string>
+    <string name="item_backup_first">복구 카드와 백업을 먼저 만들어 두세요.</string>
 
     <!-- Trash -->
     <string name="trash_title">휴지통</string>
@@ -275,7 +275,7 @@
     <string name="status_key_unknown">금고 비밀번호: 이 폰에 묶여 있어요 (키가 있는 곳은 확인 못 함)</string>
     <string name="status_key_unbound">금고 비밀번호: 아직 이 폰에 묶이지 않았어요 (복구 카드 확인 필요)</string>
     <string name="status_internet_none">인터넷 권한: 없음 (설치된 앱의 권한 목록을 읽은 결과)</string>
-    <string name="status_internet_present">인터넷: 우리 서버는 없어요. 유출 확인처럼 누를 때만 쓰고, 비밀번호와 금고는 보내지 않아요.</string>
+    <string name="status_internet_present">인터넷: 우리 서버는 없어요. 유출 확인처럼 누른 것과 사이트 아이콘처럼 켜 둔 것에만 쓰고, 비밀번호와 금고는 보내지 않아요.</string>
     <string name="status_internet_unknown">인터넷 권한: 확인 못 함</string>
     <string name="status_detail_show">자세히 보기</string>
     <string name="status_detail_hide">간단히 보기</string>
@@ -346,7 +346,7 @@
     <string name="guard_now_key_unbound">금고 비밀번호 보호: 아직 묶이지 않았어요 · 복구 카드 확인을 마치면 켜져요</string>
     <string name="guard_promise_title">볼트의 약속</string>
     <string name="promise_offline_title">우리 서버가 없어요</string>
-    <string name="promise_offline_body">회원가입도, 서버도, 광고도, 추적도 없어요. 금고와 비밀번호는 이 폰 밖으로 보내지 않아요. 인터넷은 유출 확인, 공개 목록 받기, 사이트 아이콘(켤 때만)처럼 직접 누를 때만 써요.</string>
+    <string name="promise_offline_body">회원가입도, 서버도, 광고도, 추적도 없어요. 금고와 비밀번호는 이 폰 밖으로 보내지 않아요. 인터넷은 유출 확인이나 공개 목록 받기를 누를 때, 그리고 사이트 아이콘을 켰을 때만 써요.</string>
     <string name="promise_locked_title">모든 내용을 잠가서 저장해요</string>
     <string name="promise_locked_body">금고 비밀번호나 지문 없이는 금고 파일을 읽을 수 없어요.</string>
     <string name="promise_device_title">금고 파일만 가져가서는 열 수 없어요</string>
@@ -450,7 +450,7 @@
     <string name="health_weak">약한 비밀번호</string>
     <string name="health_reused">겹치는 비밀번호</string>
     <string name="health_old">1년 넘게 그대로</string>
-    <string name="health_body">로그인, 기기, 와이파이 비밀번호를 이 폰 안에서 살펴봤어요. 비밀번호는 밖으로 나가지 않아요.</string>
+    <string name="health_body">로그인, 기기, 와이파이 비밀번호를 이 폰 안에서 살펴봤어요. 비밀번호는 밖으로 나가지 않아요. 오래된 것은 볼트에 넣거나 바꾼 날부터 세요. 그 전부터 써 온 기간은 볼트가 알 수 없어요.</string>
     <string name="health_looked">비밀번호 %1$d개를 살펴봤어요</string>
     <string name="health_items_show">항목 보기</string>
     <string name="health_items_hide">접기</string>
@@ -518,8 +518,8 @@
     <string name="breach_times">유출 목록에서 %1$,d번 발견</string>
     <string name="breach_found_hint">이 비밀번호는 다른 사람도 알 수 있어요. 눌러서 열고 새 비밀번호로 바꿔 주세요.</string>
     <string name="icons_title">사이트 아이콘 보기</string>
-    <string name="icons_off">꺼져 있어요. 켜면 목록에 사이트 아이콘이 보여요.</string>
-    <string name="icons_on">켜져 있어요. 아이콘은 각 사이트에서 직접 받아요. 사이트는 아이콘을 받아 갔다는 것만 알 수 있고, 아이디와 비밀번호는 보내지 않아요.</string>
+    <string name="icons_off">꺼져 있어요. 켜면 목록에 있는 사이트에서 아이콘을 직접 받아요. 그 사이트와 인터넷 회사는 이 폰이 접속한 것을 알 수 있어요.</string>
+    <string name="icons_on">켜져 있어요. 아이콘은 각 사이트에서 직접 받아요. 그 사이트와 인터넷 회사는 이 폰이 접속한 것을 알 수 있지만, 아이디와 비밀번호는 보내지 않아요.</string>
     <string name="news_action">해킹 사고와 2단계 인증 소식 받기</string>
     <string name="news_card">해킹 사고 뒤에 안 바꾼 비밀번호</string>
     <string name="news_card_line">사고가 알려진 사이트예요. 비밀번호가 그대로면 바꿔 주세요.</string>
@@ -527,7 +527,11 @@
     <string name="news_codes_line">켜 두면 비밀번호가 새어도 바로 들어오지 못해요.</string>
     <string name="news_what">공개된 전체 목록을 내려받아 폰 안에서 비교해요. 내 사이트 목록이나 비밀번호는 보내지 않아요.</string>
     <string name="news_loading">공개 목록을 내려받아 비교하고 있어요…</string>
-    <string name="news_no_breach">해킹 사고 뒤에 그대로 둔 비밀번호는 없어요</string>
+    <string name="news_no_breach">사이트를 아는 로그인 %1$d개 가운데 사고 뒤에 안 바꾼 비밀번호는 없어요</string>
+    <string name="news_nothing_to_compare">주소가 적힌 로그인이 없어서 사고 목록과 비교하지 못했어요. 항목에 사이트 주소를 넣으면 비교할 수 있어요.</string>
+    <string name="news_unknown_card">사고가 있던 사이트, 바꾼 때를 모름</string>
+    <string name="news_unknown_line">볼트에 넣기 전부터 쓰던 비밀번호라면 바꿔 주세요.</string>
+    <string name="news_unknown_hint">이 사이트는 해킹 사고가 알려진 적이 있어요. 비밀번호를 볼트에 넣은 것은 그 뒤지만, 언제 정한 것인지는 볼트가 알 수 없어요. 사고 뒤에 바꾼 적이 없으면 바꿔 주세요.</string>
     <string name="news_breached_line">%1$s 사고, %2$s 알려짐</string>
     <string name="news_breached_hint">이 사이트는 해킹 사고가 알려진 뒤에도 비밀번호가 그대로예요. 눌러서 열고 바꿔 주세요.</string>
     <string name="news_codes_hint">이 사이트들은 인증 앱 코드(OTP)를 지원해요. 사이트에서 2단계 인증을 켜고, 나온 키를 항목 편집의 2단계 인증 키에 넣으면 볼트가 코드를 보여 줘요.</string>
@@ -550,6 +554,7 @@
     <string name="import_left_out">이 칸의 내용은 옮기지 않아요: %1$s. 필요한 것이 있으면 CSV 파일을 지우기 전에 따로 옮겨 주세요.</string>
     <string name="import_error_read">고른 CSV 파일을 읽지 못했어요. 파일을 폰에 내려받은 뒤 다시 골라 주세요.</string>
     <string name="import_error_too_large">CSV 파일이 너무 커요(5MB까지). 비밀번호 목록이 맞는지 확인해 주세요.</string>
+    <string name="import_expired">고른 CSV 파일을 연 지 10분이 지나 지웠어요. 비밀번호가 그대로 보이는 목록이라 오래 두지 않아요. 옮기려면 다시 골라 주세요.</string>
     <string name="import_go">%1$d개 옮기기</string>
     <string name="import_done">%1$d개를 금고에 옮겼어요.</string>
     <string name="import_delete_file">CSV 파일은 비밀번호가 그대로 보이는 파일이에요. 옮긴 뒤에는 꼭 지워 주세요(휴지통도 비우기).</string>
