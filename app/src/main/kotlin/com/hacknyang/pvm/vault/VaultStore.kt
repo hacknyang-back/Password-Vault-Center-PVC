@@ -57,6 +57,9 @@ class VaultStore(private val dir: File, private val hook: FaultHook = FaultHook.
 
     fun exists(): Boolean = current.exists() || previous.exists()
 
+    /** True when at least one of the two files can be read as a vault. Says nothing about its contents. */
+    fun readable(): Boolean = parseOrNull(current) != null || parseOrNull(previous) != null
+
     private fun parseOrNull(file: File): ParsedVault? {
         if (!file.isFile || file.length() > VaultFormat.MAX_FILE_SIZE) return null
         return try {
@@ -99,6 +102,20 @@ class VaultStore(private val dir: File, private val hook: FaultHook = FaultHook.
             target = File(dir, "vault.corrupt-${n++}")
         } while (target.exists())
         atomicMove(file, target)
+    }
+
+    /**
+     * Puts a restored vault in place of files that no longer open. Those are moved aside under
+     * their "vault.corrupt" names and never deleted. The new file is safely on disk before that.
+     */
+    fun commitOverDamaged(fileBytes: ByteArray) {
+        VaultFormat.parse(fileBytes)
+        writeSynced(temp, fileBytes, SaveStep.TEMP_PARTIALLY_WRITTEN)
+        hook.at(SaveStep.TEMP_SYNCED)
+        quarantine(current)
+        quarantine(previous)
+        atomicMove(temp, current)
+        hook.at(SaveStep.CURRENT_REPLACED)
     }
 
     fun quarantinedFiles(): List<File> =

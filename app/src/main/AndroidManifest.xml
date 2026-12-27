@@ -2,12 +2,15 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
-    <!-- Defensive removal: no dependency may bring network permissions into the merged manifest. -->
-    <!-- Used only when the owner taps a check (leak check). There is no server of ours; no vault data is sent. -->
+    <!-- Only for what the owner taps or turns on: the leak check, the public site lists and site icons.
+         There is no server of ours; the vault and its passwords are never sent (ADR-028). -->
     <uses-permission android:name="android.permission.INTERNET" />
     <!-- Only to read a two-step sign-in QR code; asked for when the owner taps that button. -->
     <uses-permission android:name="android.permission.CAMERA" />
     <uses-feature android:name="android.hardware.camera" android:required="false" />
+    <!-- Hides other apps' windows while the vault is on screen (Android 12 and later). -->
+    <uses-permission android:name="android.permission.HIDE_OVERLAY_WINDOWS" />
+    <!-- Not needed: no dependency may bring it in. -->
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" tools:node="remove" />
 
     <application
@@ -45,6 +48,7 @@
         <activity
             android:name=".ui.MainActivity"
             android:exported="true"
+            android:taskAffinity=""
             android:theme="@style/Theme.Pvm"
             android:windowSoftInputMode="stateAlwaysHidden|adjustResize">
             <intent-filter>

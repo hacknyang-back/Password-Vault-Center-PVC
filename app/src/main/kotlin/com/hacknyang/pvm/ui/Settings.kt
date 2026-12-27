@@ -394,6 +394,8 @@ internal fun ImportScreen(model: AppModel, screen: Screen.ImportPreview) {
             Body(stringResource(R.string.import_found, screen.fileName, screen.count))
             if (screen.duplicates > 0) Body(stringResource(R.string.import_duplicates, screen.duplicates))
             if (screen.skipped > 0) Body(stringResource(R.string.import_skipped, screen.skipped))
+            if (screen.oddKeys > 0) Body(stringResource(R.string.import_odd_keys, screen.oddKeys))
+            if (screen.leftOut.isNotEmpty()) Body(stringResource(R.string.import_left_out, screen.leftOut.joinToString(", ")))
         }
         Caution(stringResource(R.string.import_delete_file))
     }

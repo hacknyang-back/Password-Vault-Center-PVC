@@ -118,7 +118,12 @@ object VaultDataCodec {
     private const val MAX_ITEMS = 100_000
     private const val MAX_STRING_BYTES = 4 * 1024 * 1024
 
+    /** Refuses what [decode] would refuse: a body that cannot be read back must never reach the file. */
+    @Throws(VaultDataException::class)
     fun encode(data: VaultData): ByteArray {
+        if (data.items.size > MAX_ITEMS || data.backups.size > MAX_ITEMS) throw VaultDataException("count out of range")
+        if (data.items.any { it.fields.size > MAX_FIELDS }) throw VaultDataException("field count out of range")
+        if (data.items.any { it.history.size > MAX_ITEMS }) throw VaultDataException("count out of range")
         val bytes = ByteArrayOutputStream()
         DataOutputStream(bytes).apply {
             writeShort(BODY_VERSION)
@@ -207,6 +212,7 @@ object VaultDataCodec {
 
     private fun DataOutputStream.str(s: String) {
         val b = s.toByteArray(Charsets.UTF_8)
+        if (b.size > MAX_STRING_BYTES) throw VaultDataException("string length out of range")
         writeInt(b.size); write(b)
     }
     private fun DataOutputStream.uuid(u: UUID) { writeLong(u.mostSignificantBits); writeLong(u.leastSignificantBits) }

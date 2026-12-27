@@ -22,6 +22,8 @@ import javax.net.ssl.HttpsURLConnection
  */
 object SiteIcons {
     private const val MAX_BYTES = 200 * 1024
+    private const val MAX_SIDE = 1024
+    private const val SHOWN_SIDE = 192
     private const val RETRY_MS = 7L * 24 * 3600 * 1000
     private val loader = Executors.newFixedThreadPool(2)
     private val asked = HashSet<String>()
@@ -44,10 +46,27 @@ object SiteIcons {
             flag.writeText("1")
         } else {
             flag.delete()
-            synchronized(asked) { asked.clear() }
-            icons.clear()
+            forget()
             loader.execute { dir.deleteRecursively() }
         }
+    }
+
+    /** The icons on screen show which sites the owner uses, so they go when the vault locks. */
+    fun forget() {
+        synchronized(asked) { asked.clear() }
+        icons.clear()
+    }
+
+    /**
+     * A small file can claim a huge picture. The size is read first, and a picture is only opened
+     * when it is of a sensible size, already scaled down.
+     */
+    private fun decode(bytes: ByteArray): android.graphics.Bitmap? {
+        val size = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeByteArray(bytes, 0, bytes.size, size)
+        if (size.outWidth !in 1..MAX_SIDE || size.outHeight !in 1..MAX_SIDE) return null
+        val scale = maxOf(1, maxOf(size.outWidth, size.outHeight) / SHOWN_SIDE)
+        return BitmapFactory.decodeByteArray(bytes, 0, bytes.size, BitmapFactory.Options().apply { inSampleSize = scale })
     }
 
     private fun nameFor(domain: String) =
@@ -67,7 +86,7 @@ object SiteIcons {
                 else -> (fetch("https://$d/favicon.ico") ?: fetch("https://$d/apple-touch-icon.png") ?: fetch("https://www.$d/favicon.ico"))
                     .also { dir.mkdirs(); file.writeBytes(it ?: ByteArray(0)) }
             }
-            val bitmap = bytes?.takeIf { it.isNotEmpty() }?.let { runCatching { BitmapFactory.decodeByteArray(it, 0, it.size) }.getOrNull() }
+            val bitmap = bytes?.takeIf { it.isNotEmpty() }?.let { runCatching { decode(it) }.getOrNull() }
             if (bitmap != null && enabled.value) android.os.Handler(android.os.Looper.getMainLooper()).post { icons[d] = bitmap.asImageBitmap() }
         }
     }

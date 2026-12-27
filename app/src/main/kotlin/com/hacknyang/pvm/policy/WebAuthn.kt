@@ -50,7 +50,7 @@ object WebAuthn {
     fun checkOrigin(origin: String, rpId: String) {
         val o = origin.trim().trimEnd('/')
         val https = o.startsWith("https://")
-        val host = SiteMatch.host(o)
+        val host = SiteMatch.exactHost(o)
         val local = host == "localhost" && o.startsWith("http://")
         if (!https && !local) throw Refused("origin is not https")
         val id = rpId.trim().lowercase()

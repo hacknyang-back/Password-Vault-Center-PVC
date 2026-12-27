@@ -26,6 +26,7 @@ import com.hacknyang.pvm.domain.VaultItem
 import com.hacknyang.pvm.keys.KeystoreBioKey
 import com.hacknyang.pvm.keys.KeystoreDeviceKey
 import com.hacknyang.pvm.keys.KeystoreKeyring
+import com.hacknyang.pvm.policy.CsvImport
 import com.hacknyang.pvm.policy.PasswordHealth
 import com.hacknyang.pvm.policy.RecoveryCode
 import com.hacknyang.pvm.session.CardResult
@@ -33,6 +34,7 @@ import com.hacknyang.pvm.session.FailureReport
 import com.hacknyang.pvm.session.PasswordChange
 import com.hacknyang.pvm.session.Startup
 import com.hacknyang.pvm.session.UnlockResult
+import com.hacknyang.pvm.session.VaultChangedElsewhereException
 import com.hacknyang.pvm.session.VaultSession
 import java.io.ByteArrayOutputStream
 import java.io.File
@@ -74,6 +76,9 @@ enum class Notice {
     PRINT_FAILED,
     PICKER_MISSING,
     IMPORT_NOT_LIST,
+    IMPORT_READ,
+    IMPORT_TOO_LARGE,
+    CHANGED_ELSEWHERE,
     UNEXPECTED,
 }
 
@@ -162,7 +167,15 @@ sealed interface Screen {
 
     /** The "만들기" tab. Nothing it makes is stored. */
     data object Generator : Screen
-    data class ImportPreview(val fileName: String, val count: Int, val skipped: Int, val duplicates: Int, val done: Boolean = false) : Screen
+    data class ImportPreview(
+        val fileName: String,
+        val count: Int,
+        val skipped: Int = 0,
+        val duplicates: Int = 0,
+        val leftOut: List<String> = emptyList(),
+        val oddKeys: Int = 0,
+        val done: Boolean = false,
+    ) : Screen
 
     /** [original] null means a new item of [kind]. */
     class ItemEdit(val original: VaultItem?, val kind: ItemKind) : Screen {
@@ -263,6 +276,13 @@ class AppModel(app: Application) : AndroidViewModel(app) {
         worker.execute {
             val ui: () -> Unit = try {
                 block()
+            } catch (e: VaultChangedElsewhereException) {
+                // Nothing was written. What is shown here is out of date, so the vault is opened afresh.
+                val failure: () -> Unit = {
+                    lock(byOwner = true)
+                    notice = Notice.CHANGED_ELSEWHERE
+                }
+                failure
             } catch (t: Throwable) {
                 // Class name only: exception messages never reach the screen or a log.
                 val name = t.javaClass.simpleName
@@ -346,6 +366,9 @@ class AppModel(app: Application) : AndroidViewModel(app) {
         holdingForPrint = false
         breach = null
         news = null
+        SiteIcons.forget()
+        // A list that was already shown goes with everything else; one still waiting for this unlock stays.
+        if (importJob?.shown == true) dropImport()
         inOnboarding = false
         onboardingPassword = null
         // The file picker of a restore or practice must not come back to a fingerprint prompt.
@@ -877,14 +900,12 @@ class AppModel(app: Application) : AndroidViewModel(app) {
     // --- restore from a backup, and recovery practice ---
 
     /**
-     * [overExisting]: started from the settings of an open vault; the file picker locked the vault.
      * [replaceArchive]: the owner confirmed that the vault kept from an earlier restore may go.
      */
     private class RestoreJob(
         val file: ByteArray,
         val fileName: String,
         val mode: RestoreMode,
-        val overExisting: Boolean,
         var code: String? = null,
         var replaceArchive: Boolean = false,
     )
@@ -903,7 +924,7 @@ class AppModel(app: Application) : AndroidViewModel(app) {
 
     fun startRestore(mode: RestoreMode = RestoreMode.RESTORE) {
         notice = null
-        // Only from an open vault (its settings); the welcome page needs no ticket.
+        // Only from an open vault (its settings); the welcome page and a damaged vault need no ticket.
         pickerTicket = if (screen is Screen.Settings) mode else null
         if (openBackupFrom?.invoke() != true) {
             pickerTicket = null
@@ -927,9 +948,9 @@ class AppModel(app: Application) : AndroidViewModel(app) {
         val ticket = pickerTicket
         pickerTicket = null
         if (uri == null) return
-        val (mode, overExisting) = when {
-            ticket != null -> ticket to true
-            screen is Screen.Welcome -> RestoreMode.RESTORE to false
+        val mode = when {
+            ticket != null -> ticket
+            screen is Screen.Welcome || screen is Screen.Damaged -> RestoreMode.RESTORE
             else -> return
         }
         work {
@@ -960,7 +981,7 @@ class AppModel(app: Application) : AndroidViewModel(app) {
                 bytes == null || bytes.isEmpty() -> fail(Notice.RESTORE_READ)
                 bytes.size > KdbxBackup.MAX_FILE_SIZE -> fail(Notice.RESTORE_TOO_LARGE)
                 else -> {
-                    restoreJob = RestoreJob(bytes, name, mode, overExisting)
+                    restoreJob = RestoreJob(bytes, name, mode)
                     show(Screen.RestoreCode(name, mode))
                 }
             }
@@ -985,7 +1006,7 @@ class AppModel(app: Application) : AndroidViewModel(app) {
                         show(Screen.PracticeResult(summary))
                     } else {
                         job.code = parsed.canonical
-                        show(Screen.RestorePreview(summary, job.overExisting, job.overExisting && session.hasArchive))
+                        show(Screen.RestorePreview(summary, session.restoreKeepsVault, session.restoreKeepsVault && session.hasArchive))
                     }
                 } catch (e: BackupFormatException) {
                     fail(
@@ -1219,7 +1240,8 @@ class AppModel(app: Application) : AndroidViewModel(app) {
             writeSync(listOf(parts[0], parts[1], if (same) data.dataRevision.toString() else "-1", System.currentTimeMillis().toString(), if (same) "1" else "0"))
         } catch (e: Exception) {
             // Locked already, no recovery card yet, or the place is gone: try again next time.
-            if (e !is IllegalStateException) writeSync(listOf(parts[0], parts[1], "-1", parts[3], "0"))
+            // Changed in another window: that one, or the next unlock here, writes the newer state.
+            if (e !is IllegalStateException && e !is VaultChangedElsewhereException) writeSync(listOf(parts[0], parts[1], "-1", parts[3], "0"))
         }
     }
 
@@ -1285,6 +1307,8 @@ class AppModel(app: Application) : AndroidViewModel(app) {
                     val extra = o.optJSONArray("additional-domains")
                     listOf(o.optString("domain")) + (0 until (extra?.length() ?: 0)).map { extra!!.optString(it) }
                 }.filter { it.isNotBlank() }
+                // An empty list means the source changed or failed, not that nothing happened anywhere.
+                check(breaches.isNotEmpty() && domains.isNotEmpty()) { "empty list" }
                 breaches to domains
             } catch (e: Exception) {
                 null
@@ -1306,6 +1330,8 @@ class AppModel(app: Application) : AndroidViewModel(app) {
 
     private class ImportJob(val bytes: ByteArray, val fileName: String, val at: Long) {
         var items: List<VaultItem> = emptyList()
+        /** Read and put on the screen. The plain list may not outlive the next lock then. */
+        @Volatile var shown = false
     }
 
     @Volatile private var importTicket = false
@@ -1340,7 +1366,20 @@ class AppModel(app: Application) : AndroidViewModel(app) {
             } catch (e: Exception) {
                 null
             }
-            if (bytes != null && bytes.isNotEmpty() && bytes.size <= limit) importJob = ImportJob(bytes, placeName(uri), SystemClock.elapsedRealtime())
+            val problem = when {
+                bytes == null || bytes.isEmpty() -> Notice.IMPORT_READ
+                bytes.size > limit -> Notice.IMPORT_TOO_LARGE
+                else -> null
+            }
+            if (bytes != null && problem == null) importJob = ImportJob(bytes, placeName(uri), SystemClock.elapsedRealtime()) else bytes?.fill(0)
+            main.post {
+                if (problem != null) {
+                    notice = problem
+                } else if (screen is Screen.Home) {
+                    // The place was slow and the vault is open again already: show the list now.
+                    work { importPreview()?.let(::show) ?: {} }
+                }
+            }
         }.start()
     }
 
@@ -1352,11 +1391,11 @@ class AppModel(app: Application) : AndroidViewModel(app) {
             return null
         }
         return try {
-            val text = String(job.bytes, Charsets.UTF_8)
-            val result = com.hacknyang.pvm.policy.CsvImport.read(text, session.data().items)
+            job.shown = true
+            val result = CsvImport.read(CsvImport.decode(job.bytes), session.data().items)
             job.bytes.fill(0)
             job.items = result.items
-            Screen.ImportPreview(job.fileName, result.items.size, result.skipped, result.duplicates)
+            Screen.ImportPreview(job.fileName, result.items.size, result.skipped, result.duplicates, result.leftOut, result.oddKeys)
         } catch (e: Exception) {
             dropImport()
             notice = Notice.IMPORT_NOT_LIST
@@ -1367,7 +1406,7 @@ class AppModel(app: Application) : AndroidViewModel(app) {
     fun importApproved() = work {
         val job = importJob ?: return@work { goHome() }
         session.addItems(job.items)
-        val done = Screen.ImportPreview(job.fileName, job.items.size, 0, 0, done = true)
+        val done = Screen.ImportPreview(job.fileName, job.items.size, done = true)
         dropImport()
         show(done)
     }

@@ -272,6 +272,13 @@ object VaultCrypto {
         return UnlockedVault(parsed.header, dek, body)
     }
 
+    /**
+     * Opens [parsed] with the data key that [state] already holds: the same vault, saved again by
+     * another part of the app. Fails when the data key was changed since.
+     */
+    @Throws(VaultCorruptException::class)
+    fun openWithSameKey(parsed: ParsedVault, state: UnlockedVault): UnlockedVault = openBody(parsed, state.dek.copyOf())
+
     /** Ordinary save: same slots, new file revision, new body nonce. */
     fun save(state: UnlockedVault, body: ByteArray, rng: RandomSource = RandomSource.SYSTEM): SealedVault =
         seal(next(state), state.dek, body, rng)

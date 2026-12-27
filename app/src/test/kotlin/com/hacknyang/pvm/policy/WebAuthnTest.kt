@@ -70,4 +70,13 @@ class WebAuthnTest {
         assertContentEquals(byteArrayOf(0x18, 0x64), WebAuthn.Cbor.int(100))
         assertContentEquals(byteArrayOf(0x58, 0x20) + ByteArray(32), WebAuthn.Cbor.bytes(ByteArray(32)))
     }
+
+    @Test
+    fun aSiteUnderWwwKeepsItsOwnName() {
+        // Before 0.2.0 "www." was cut off the origin, so these two were judged the wrong way round.
+        WebAuthn.checkOrigin("https://www.shop.example", "www.shop.example")
+        WebAuthn.checkOrigin("https://www.shop.example", "shop.example")
+        assertFailsWith<WebAuthn.Refused> { WebAuthn.checkOrigin("https://shop.example", "www.shop.example") }
+        assertFailsWith<WebAuthn.Refused> { WebAuthn.checkOrigin("https://www.shop.example", "ww.shop.example") }
+    }
 }

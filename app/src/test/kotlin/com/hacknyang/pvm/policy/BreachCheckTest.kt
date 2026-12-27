@@ -32,6 +32,14 @@ class BreachCheckTest {
     }
 
     @Test
+    fun noAnswerIsNeverReportedAsSafe() {
+        val hash = mapOf("a" to BreachCheck.sha1Hex("password"))
+        for (body in listOf("", "\r\n", "<html><body>Wi-Fi sign-in</body></html>", "0018A45C4D1DEF81644B54AB7F969B88D65:1\r\n1E4C9B93F3F06")) {
+            assertFailsWith<java.io.IOException>(body) { BreachCheck.check(hash) { body } }
+        }
+    }
+
+    @Test
     fun onlyHexPrefixesAreFetched() {
         assertFailsWith<IllegalArgumentException> { BreachCheck.fetchRange("pass") }
         assertFailsWith<IllegalArgumentException> { BreachCheck.fetchRange("5baa6/../x") }

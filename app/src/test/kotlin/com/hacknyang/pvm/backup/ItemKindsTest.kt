@@ -5,12 +5,14 @@ import com.hacknyang.pvm.domain.ItemKind
 import com.hacknyang.pvm.domain.ItemTemplates
 import com.hacknyang.pvm.domain.VaultData
 import com.hacknyang.pvm.domain.VaultDataCodec
+import com.hacknyang.pvm.domain.VaultDataException
 import com.hacknyang.pvm.domain.VaultItem
 import com.hacknyang.pvm.policy.RecoveryCode
 import org.junit.Test
 import java.time.Instant
 import java.util.UUID
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
 
 /** Card, ID and Wi-Fi items, extra fields and the two-step key. Synthetic values only. */
@@ -47,6 +49,14 @@ class ItemKindsTest {
     fun vaultBodyKeepsNewKindsFieldsAndKey() {
         val data = VaultData(3, RecoveryCode.generate(), true, items)
         assertEquals(data, VaultDataCodec.decode(VaultDataCodec.encode(data)))
+    }
+
+    @Test
+    fun aBodyThatCouldNotBeReadBackIsNeverWritten() {
+        val long = VaultData(1, RecoveryCode.generate(), true, listOf(items[3].copy(notes = "x".repeat(4 * 1024 * 1024 + 1))))
+        assertFailsWith<VaultDataException> { VaultDataCodec.encode(long) }
+        val many = VaultData(1, RecoveryCode.generate(), true, listOf(items[3].copy(fields = List(201) { ItemField("칸 $it", "v") })))
+        assertFailsWith<VaultDataException> { VaultDataCodec.encode(many) }
     }
 
     @Test

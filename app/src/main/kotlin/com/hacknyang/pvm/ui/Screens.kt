@@ -60,9 +60,7 @@ fun App(model: AppModel) {
         is Screen.Locked -> LockedScreen(model, screen)
         Screen.PasswordEntry -> PasswordEntryScreen(model)
         is Screen.RecoveryEntry -> RecoveryEntryScreen(model, screen.input)
-        Screen.Damaged -> Page(stringResource(R.string.damaged_title), busy = false, bottom = {}) {
-            Warning(stringResource(R.string.damaged_body))
-        }
+        Screen.Damaged -> DamagedScreen(model)
         is Screen.Home -> HomeScreen(model, screen.summary)
         is Screen.Settings -> SettingsScreen(model, screen.status)
         is Screen.Guard -> GuardScreen(model, screen.status, screen.record, screen.appVersion, screen.health)
@@ -121,6 +119,9 @@ private fun noticeText(model: AppModel): String? = when (model.notice) {
     Notice.RESTORE_READ -> stringResource(R.string.restore_error_read)
     Notice.PRINT_FAILED -> stringResource(R.string.card_print_failed)
     Notice.IMPORT_NOT_LIST -> stringResource(R.string.import_not_list)
+    Notice.IMPORT_READ -> stringResource(R.string.import_error_read)
+    Notice.IMPORT_TOO_LARGE -> stringResource(R.string.import_error_too_large)
+    Notice.CHANGED_ELSEWHERE -> stringResource(R.string.lock_changed_elsewhere)
     Notice.PICKER_MISSING -> stringResource(R.string.sync_picker_failed)
     Notice.UNEXPECTED -> stringResource(R.string.error_unexpected, model.noticeDetail)
 }
@@ -128,6 +129,20 @@ private fun noticeText(model: AppModel): String? = when (model.notice) {
 @Composable
 internal fun NoticeBox(model: AppModel) {
     noticeText(model)?.let { Warning(it) }
+}
+
+/** Neither file of the vault opens. The way out is a backup and its card; the damaged files stay. */
+@Composable
+private fun DamagedScreen(model: AppModel) {
+    Page(
+        stringResource(R.string.damaged_title),
+        busy = model.busy,
+        bottom = { BigButton(stringResource(R.string.restore_action), enabled = !model.busy) { model.startRestore() } },
+    ) {
+        Warning(stringResource(R.string.damaged_body))
+        Info(stringResource(R.string.damaged_next))
+        NoticeBox(model)
+    }
 }
 
 // --- first run ---
@@ -542,7 +557,7 @@ private fun remainingSeconds(untilElapsed: Long): Long {
 }
 
 @Composable
-private fun durationText(seconds: Long): String =
+internal fun durationText(seconds: Long): String =
     if (seconds >= 60) stringResource(R.string.duration_minutes_seconds, seconds / 60, seconds % 60) else stringResource(R.string.duration_seconds, seconds)
 
 @Composable
