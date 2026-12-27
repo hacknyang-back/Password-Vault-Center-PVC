@@ -79,4 +79,45 @@ class LoginFormsTest {
         for (name in listOf("video", "width", "idea", "메모")) assertEquals(FieldKind.TEXT, kind(name), name)
         assertEquals(FieldKind.USERNAME, kind(html = "email"))
     }
+
+    /**
+     * What Naver's app says on a Galaxy S24+ (2026-12-27). Its id field carries a second hint with
+     * "password" in it, and the password was filled there, in plain sight.
+     */
+    @Test
+    fun aFieldThatSaysUsernameNeverGetsThePassword() {
+        val type = 0x90091
+        val id = kind("idText", "아이디 또는 전화번호", type = type, hints = listOf("username", "passwordAuto"))
+        val pw = kind("passwordText", "비밀번호", type = type, hints = listOf("password", "passwordAuto"))
+        assertEquals(FieldKind.USERNAME, id)
+        assertEquals(FieldKind.PASSWORD, pw)
+        val form = LoginForms.pick(listOf(SeenField("id", id, null, null, true), SeenField("pw", pw, null, null, false)))!!
+        assertEquals(listOf("id"), form.usernames)
+        assertEquals(listOf("pw"), form.passwords)
+
+        assertEquals(FieldKind.USERNAME, kind(hints = listOf("passwordAuto", "emailAddress")))
+        assertEquals(FieldKind.PASSWORD, kind(hints = listOf("newPassword")))
+        assertEquals(FieldKind.PASSWORD, kind(hints = listOf("current-password", "webauthn")))
+    }
+
+    /** Apps set the keyboard of a password that is shown on id fields, only to turn word suggestions off. */
+    @Test
+    fun aVisiblePasswordKeyboardAloneDoesNotMakeAPasswordField() {
+        val shown = 0x90091
+        assertEquals(InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD, shown and InputType.TYPE_MASK_VARIATION)
+        assertEquals(FieldKind.USERNAME, kind("아이디 또는 전화번호", type = shown))
+        assertEquals(FieldKind.TEXT, kind(type = shown))
+        // A password that its owner chose to show is still known by its name or its hint.
+        assertEquals(FieldKind.PASSWORD, kind("비밀번호", type = shown))
+        assertEquals(FieldKind.PASSWORD, kind(type = shown, hints = listOf("password")))
+
+        val hidden = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
+        for (name in listOf("아이디 또는 전화번호", "")) {
+            val form = LoginForms.pick(
+                listOf(SeenField("id", kind(name, type = shown), null, null, true), SeenField("pw", kind(type = hidden), null, null, false)),
+            )!!
+            assertEquals(listOf("id"), form.usernames)
+            assertEquals(listOf("pw"), form.passwords)
+        }
+    }
 }

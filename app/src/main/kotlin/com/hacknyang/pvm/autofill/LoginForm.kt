@@ -55,15 +55,18 @@ object LoginForms {
 
     fun kindOf(field: FieldFacts): FieldKind {
         val hints = field.hints.map { it.lowercase() }
-        if (hints.any { it.contains("password") }) return FieldKind.PASSWORD
-        if (hints.any { it.contains("username") || it.contains("email") }) return FieldKind.USERNAME
+        // A field can carry several hints ("username" and "passwordAuto" in Naver's app). One that says
+        // it holds an id must never get the password.
+        val (aboutPassword, others) = hints.partition { it.contains("password") }
+        if (others.any { it.contains("username") || it.contains("email") }) return FieldKind.USERNAME
+        if (aboutPassword.isNotEmpty()) return FieldKind.PASSWORD
 
         val variation = field.inputType and InputType.TYPE_MASK_VARIATION
         when (field.inputType and InputType.TYPE_MASK_CLASS) {
             InputType.TYPE_CLASS_TEXT -> when (variation) {
-                InputType.TYPE_TEXT_VARIATION_PASSWORD, InputType.TYPE_TEXT_VARIATION_WEB_PASSWORD,
-                InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD,
-                -> return FieldKind.PASSWORD
+                // Not VISIBLE_PASSWORD: apps use it on id fields to turn word suggestions off, and a
+                // password must not land in a field that shows it. The names below decide those.
+                InputType.TYPE_TEXT_VARIATION_PASSWORD, InputType.TYPE_TEXT_VARIATION_WEB_PASSWORD -> return FieldKind.PASSWORD
                 InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS, InputType.TYPE_TEXT_VARIATION_WEB_EMAIL_ADDRESS -> return FieldKind.USERNAME
             }
             InputType.TYPE_CLASS_NUMBER -> if (variation == InputType.TYPE_NUMBER_VARIATION_PASSWORD) return FieldKind.PASSWORD
