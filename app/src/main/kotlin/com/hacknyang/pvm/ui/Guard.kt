@@ -259,9 +259,9 @@ internal fun GuardScreen(model: AppModel, status: SecurityStatus, record: GuardR
         // 4. The verification record.
         SectionTitle(stringResource(R.string.guard_record_title))
         if (record == null) {
-            Warning(stringResource(R.string.guard_record_missing))
+            Caution(stringResource(R.string.guard_record_missing))
         } else {
-            if (record.version != appVersion) Warning(stringResource(R.string.guard_record_old, record.version))
+            if (record.version != appVersion) Caution(stringResource(R.string.guard_record_old, record.version))
             SmallGrey(stringResource(R.string.guard_record_summary, record.version, record.checkedOn, record.unitTests))
             val counts = record.areas.groupingBy { Mark.of(it.status) }.eachCount()
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {

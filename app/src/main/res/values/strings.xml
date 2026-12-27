@@ -268,7 +268,7 @@
 
     <!-- Errors -->
     <string name="error_unexpected">문제가 생겨서 끝내지 못했어요. 금고는 그대로예요. 다시 해 주세요. (%1$s)</string>
-    <string name="settings_title">설정과 보호 상태</string>
+    <string name="settings_title">설정</string>
     <string name="settings_lock">잠금</string>
     <string name="settings_backup">백업과 복구 카드</string>
     <string name="settings_about">이 앱에 대해</string>

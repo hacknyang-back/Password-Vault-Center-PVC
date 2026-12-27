@@ -281,7 +281,7 @@ private fun CardIntroScreen(model: AppModel) {
             SeriesRow(LineIcons.Pencil, stringResource(R.string.card_intro_row_write), stringResource(R.string.card_intro_body_2))
             SeriesRow(LineIcons.Check, stringResource(R.string.card_intro_row_check), stringResource(R.string.card_intro_body_3))
         }
-        Warning(stringResource(R.string.card_intro_body_4))
+        Caution(stringResource(R.string.card_intro_body_4))
         NoticeBox(model)
     }
     if (askSkip) {

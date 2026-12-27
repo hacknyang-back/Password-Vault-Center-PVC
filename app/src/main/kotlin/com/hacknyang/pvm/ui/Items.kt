@@ -134,7 +134,7 @@ private fun VaultItem.matches(query: String): Boolean =
 @Composable
 private fun TodoStrip(text: String, enabled: Boolean, onClick: () -> Unit) {
     SeriesCard {
-        SeriesRow(LineIcons.Alert, text, first = true, tint = MaterialTheme.colorScheme.error, enabled = enabled, chevron = true, onClick = onClick)
+        SeriesRow(LineIcons.Alert, text, first = true, tint = MaterialTheme.colorScheme.primary, enabled = enabled, chevron = true, onClick = onClick)
     }
 }
 
@@ -155,7 +155,7 @@ internal fun CopiedLine(model: AppModel) {
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun ItemRow(model: AppModel, item: VaultItem, first: Boolean) {
+private fun ItemRow(model: AppModel, item: VaultItem, first: Boolean, star: Boolean = item.favorite) {
     val favorite = stringResource(R.string.home_favorite_mark)
     val kind = stringResource(kindLabel(item.kind))
     var menu by remember { mutableStateOf(false) }
@@ -185,7 +185,7 @@ private fun ItemRow(model: AppModel, item: VaultItem, first: Boolean) {
                     Column(Modifier.weight(1f)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(item.title, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
-                            if (item.favorite) {
+                            if (star) {
                                 Spacer(Modifier.width(6.dp))
                                 Icon(LineIcons.Star, null, Modifier.size(14.dp), tint = Faint)
                             }
@@ -259,7 +259,7 @@ internal fun HomeScreen(model: AppModel, summary: HomeSummary) {
         bottom = if (model.copied != null) { { CopiedLine(model) } } else null,
         tabs = { TabBar(model, Tab.VAULT) },
     ) {
-        // One line each, most important first. The full state is at the bottom of the page.
+        // One line at most, the most important one. The full state is on the settings page.
         when {
             !summary.cardConfirmed -> TodoStrip(stringResource(R.string.home_strip_card), !model.busy) { model.openCardIntro() }
             lastBackup == null -> TodoStrip(stringResource(R.string.home_strip_backup_none), !model.busy) { backupIntro = true }
@@ -291,7 +291,8 @@ internal fun HomeScreen(model: AppModel, summary: HomeSummary) {
                 ).filter { it.first.isNotEmpty() }.forEachIndexed { at, (group, title) ->
                     // The order switch belongs to the whole list, so it sits by the first heading only.
                     SeriesCard(title = stringResource(title, group.size), titleEnd = { if (at == 0) SortSwitch(model) }) {
-                        group.forEachIndexed { i, item -> ItemRow(model, item, first = i == 0) }
+                        // The heading over the group already says that these are favourites.
+                        group.forEachIndexed { i, item -> ItemRow(model, item, first = i == 0, star = false) }
                     }
                 }
             }
@@ -374,7 +375,6 @@ internal fun HomeScreen(model: AppModel, summary: HomeSummary) {
 /** The kinds of item this vault holds, as one row of choices under the search box. */
 @Composable
 private fun FilterRow(model: AppModel, summary: HomeSummary) {
-    // Out to the left by the inner air of a chip, so the first word starts where the title starts.
     Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(end = HeaderEnd), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
         for ((filter, label) in listOf(
             HomeFilter.ALL to R.string.home_filter_all,
@@ -715,7 +715,7 @@ internal fun ItemEditScreen(model: AppModel, screen: Screen.ItemEdit) {
             QuietButton(stringResource(R.string.action_cancel), enabled = !model.busy, onClick = back)
         },
     ) {
-        Warning(stringResource(R.string.item_synthetic_warning))
+        Caution(stringResource(R.string.item_synthetic_warning))
         SecretField(stringResource(R.string.item_title), draft.title, FieldKind.PLAIN) {
             draft.title = it
             needTitle = false

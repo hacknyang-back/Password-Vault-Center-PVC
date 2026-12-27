@@ -17,6 +17,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.hacknyang.pvm.R
 import com.hacknyang.pvm.keys.KeystoreDeviceKey
+import com.hacknyang.pvm.policy.LicenseText
 import java.text.DateFormat
 import java.util.Date
 
@@ -394,6 +395,6 @@ internal fun ImportScreen(model: AppModel, screen: Screen.ImportPreview) {
             if (screen.duplicates > 0) Body(stringResource(R.string.import_duplicates, screen.duplicates))
             if (screen.skipped > 0) Body(stringResource(R.string.import_skipped, screen.skipped))
         }
-        Warning(stringResource(R.string.import_delete_file))
+        Caution(stringResource(R.string.import_delete_file))
     }
 }

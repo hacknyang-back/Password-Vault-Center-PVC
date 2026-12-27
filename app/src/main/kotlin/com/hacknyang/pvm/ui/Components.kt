@@ -386,7 +386,11 @@ private fun Note(text: String, icon: ImageVector, fill: Color, mark: Color) {
     }
 }
 
-/** Something is wrong or can be lost. The triangle and the words say so; the ground stays pale. */
+/** Good to know before going on. Nothing is wrong, so it has no colour: red is kept for [Warning]. */
+@Composable
+fun Caution(text: String) = Note(text, LineIcons.Alert, MaterialTheme.colorScheme.surface, MaterialTheme.colorScheme.onSurfaceVariant)
+
+/** Something went wrong. The triangle and the words say so; the ground stays pale. */
 @Composable
 fun Warning(text: String) = Note(text, LineIcons.Alert, MaterialTheme.colorScheme.errorContainer, MaterialTheme.colorScheme.error)
 
