@@ -3,6 +3,45 @@
 </p>
 
 <h1 align="center">볼트 · HackNyang PVC</h1>
+
+[English](README.en.md)　/　**HackNyang**　/　정식판
+
+## PVC · Volt · Android 8+
+
+**서버에 가입하지 않고 휴대폰 안에서 비밀번호를 관리합니다.**
+
+시험 계정으로 금고를 잠근 뒤 지문과 자동 채우기를 확인하고 기기 이전에 필요한 복구 절차를 살펴보세요.
+
+[설치·사용](https://github.com/hacknyang-back/Password-Vault-Center-PVC/blob/a4283a470e88e185c14458f4270f1b0d9971c2a1/README.md) · [검증](https://github.com/hacknyang-back/Password-Vault-Center-PVC/blob/a4283a470e88e185c14458f4270f1b0d9971c2a1/docs/testing/TEST_MATRIX.md) · [개발 기록](https://github.com/hacknyang-back/Password-Vault-Center-PVC/blob/a4283a470e88e185c14458f4270f1b0d9971c2a1/memory/LOG.md) · [계획·남은 검증](https://github.com/hacknyang-back/Password-Vault-Center-PVC/blob/a4283a470e88e185c14458f4270f1b0d9971c2a1/memory/STATUS.md)
+
+<details>
+<summary>화면 보기 · PVC · Volt · v0.2.0</summary>
+
+![PVC · Volt — 서버에 가입하지 않고 휴대폰 안에서 비밀번호를 관리합니다.](docs/screenshots/home.png)
+
+</details>
+
+### 설치와 다운로드
+
+APK 해시와 릴리스의 서명 인증서를 각각 대조한 뒤 설치하고 임시 설치 권한을 끄세요.
+
+#### [v0.2.0](https://github.com/hacknyang-back/Password-Vault-Center-PVC/releases/tag/v0.2.0) · 2026-12-27 UTC
+
+- [volt-0.2.0.apk](https://github.com/hacknyang-back/Password-Vault-Center-PVC/releases/download/v0.2.0/volt-0.2.0.apk)  
+  SHA-256 `55284140484dc646c931472a2678fbfa59e73d4bd72cddfaacdf29b233efa979`
+
+[SHA256SUMS](https://github.com/hacknyang-back/Password-Vault-Center-PVC/releases/download/v0.2.0/SHA256SUMS)
+
+실행 전 파일별 SHA-256을 위 GitHub 릴리스 값과 대조하세요.
+
+### 확인한 범위와 한계
+
+단위 시험 222건과 S24+의 인증 기능을 확인했습니다. 다른 기기로 이전하거나 기종별 속도를 비교하지 않았습니다.
+
+위 근거는 링크한 발행판 기준입니다. 아래에는 기본 브랜치의 상세 사용법과 이전 판의 기록이 포함될 수 있습니다.
+
+---
+
 <p align="center"><b>Password Vault Center</b></p>
 <p align="center">회원가입도, 우리 서버도 없이 내 폰 안에만 두는 한국어 비밀번호 금고</p>
 
