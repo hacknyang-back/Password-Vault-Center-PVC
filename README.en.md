@@ -1,23 +1,17 @@
-[한국어](README.md)　/　**HackNyang**　/　Stable release
-
-# PVC · Volt · Android 8+
+# HackNyang PVC · Volt
 
 **Manage passwords on the phone without a server account.**
 
+[Download v0.2.0](https://github.com/hacknyang-back/Password-Vault-Center-PVC/releases/tag/v0.2.0)　·　Android 8+　·　[한국어](README.md)
+
+**Quick start**　Verify the APK digest and signing certificate separately, install it and revoke temporary install permission.
+
 Use a test account to try locking, fingerprint unlock and autofill. Review recovery before changing phones.
 
-[Setup & usage](https://github.com/hacknyang-back/Password-Vault-Center-PVC/blob/a4283a470e88e185c14458f4270f1b0d9971c2a1/README.md) · [Tests](https://github.com/hacknyang-back/Password-Vault-Center-PVC/blob/a4283a470e88e185c14458f4270f1b0d9971c2a1/docs/testing/TEST_MATRIX.md) · [History](https://github.com/hacknyang-back/Password-Vault-Center-PVC/blob/a4283a470e88e185c14458f4270f1b0d9971c2a1/memory/LOG.md) · [Roadmap & gaps](https://github.com/hacknyang-back/Password-Vault-Center-PVC/blob/a4283a470e88e185c14458f4270f1b0d9971c2a1/memory/STATUS.md)
+<p align="center"><img src="docs/screenshots/home.png" width="218" alt="HackNyang PVC · Volt — Manage passwords on the phone without a server account."></p>
 
-<details open>
-<summary>View screenshot · PVC · Volt · v0.2.0</summary>
-
-![PVC · Volt — Manage passwords on the phone without a server account.](docs/screenshots/home.png)
-
-</details>
-
-### Install & download
-
-Verify the APK digest and signing certificate separately, install it and revoke temporary install permission.
+<details>
+<summary><strong>Files and SHA-256</strong></summary>
 
 #### [v0.2.0](https://github.com/hacknyang-back/Password-Vault-Center-PVC/releases/tag/v0.2.0) · 2026-12-27 UTC
 
@@ -26,10 +20,15 @@ Verify the APK digest and signing certificate separately, install it and revoke 
 
 [SHA256SUMS](https://github.com/hacknyang-back/Password-Vault-Center-PVC/releases/download/v0.2.0/SHA256SUMS)
 
-Before opening a file, compare its SHA-256 with the GitHub release digest above.
+Before launch, compare your file’s SHA-256 with the matching value above.
 
-### Evidence & limits
+</details>
+
+<details>
+<summary><strong>Test results, limitations and development history</strong></summary>
 
 222 unit tests passed and authentication was checked on a Galaxy S24+. Device migration and cross-device performance were not tested.
 
-The links above document the specified release. The default branch may also describe other versions.
+[Setup & usage](https://github.com/hacknyang-back/Password-Vault-Center-PVC/blob/a4283a470e88e185c14458f4270f1b0d9971c2a1/README.md) · [Tests](https://github.com/hacknyang-back/Password-Vault-Center-PVC/blob/a4283a470e88e185c14458f4270f1b0d9971c2a1/docs/testing/TEST_MATRIX.md) · [History](https://github.com/hacknyang-back/Password-Vault-Center-PVC/blob/a4283a470e88e185c14458f4270f1b0d9971c2a1/memory/LOG.md) · [Roadmap & gaps](https://github.com/hacknyang-back/Password-Vault-Center-PVC/blob/a4283a470e88e185c14458f4270f1b0d9971c2a1/memory/STATUS.md)
+
+</details>
